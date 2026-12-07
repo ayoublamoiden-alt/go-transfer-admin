@@ -1,34 +1,28 @@
-workflows:
-  ios-build:
-    name: GO TRANSFER iOS Build
-    max_build_duration: 60
-    instance_type: mac_mini_m2
-
-    environment:
-      node: 24
-      xcode: latest
-
-    scripts:
-      - name: Install dependencies
-        script: npm ci
-
-      - name: Build web app
-        script: npm run build
-
-      - name: Sync iOS project
-        script: npx cap sync ios
-
-      - name: Build iOS project
-        script: |
-          xcodebuild \
-            -project ios/App/App.xcodeproj \
-            -scheme App \
-            -sdk iphonesimulator \
-            -configuration Debug \
-            -destination 'generic/platform=iOS Simulator' \
-            CODE_SIGNING_ALLOWED=NO \
-            build
-
-    artifacts:
-      - ios/App/build/**/*.app
-      - /tmp/xcodebuild_logs/*.log
+{
+  "name": "go-transfer",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "lint": "oxlint",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@capacitor/android": "^9.1.0",
+    "@capacitor/cli": "^9.1.1",
+    "@capacitor/core": "^9.1.1",
+    "@capacitor/ios": "^9.1.1",
+    "@supabase/supabase-js": "^2.120.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.0",
+    "oxlint": "^1.94.0",
+    "vite": "^8.4.0"
+  }
+}
