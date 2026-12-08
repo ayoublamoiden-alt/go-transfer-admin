@@ -3,7 +3,7 @@ import { supabase } from "./supabase";
 
 const CITIES = [
   "Agadir", "Taghazout", "Tamraght", "Aourir",
-  "Imouzzer", "Taroudant", "Tiznit", "Marrakech"
+  "Imouzzer", "Taroudant", "Tiznit", "Marrakech", "Agadir Airport"
 ];
 
 const DEFAULT_ROUTES = [
@@ -15,9 +15,25 @@ const DEFAULT_ROUTES = [
   { from: "Agadir", to: "Tiznit", price: 450 },
   { from: "Agadir", to: "Marrakech", price: 1200 },
   { from: "Taghazout", to: "Tamraght", price: 50 },
-  { from: "Taghazout", to: "Aourir", price: 70 }
+  { from: "Taghazout", to: "Aourir", price: 70 },
+  { from: "Taghazout", to: "Agadir", price: 150 },
+  { from: "Tamraght", to: "Agadir", price: 120 },
+  { from: "Aourir", to: "Agadir", price: 100 },
+  { from: "Imouzzer", to: "Agadir", price: 350 },
+  { from: "Taroudant", to: "Agadir", price: 500 },
+  { from: "Tiznit", to: "Agadir", price: 450 },
+  { from: "Marrakech", to: "Agadir", price: 1200 },
+  { from: "Tamraght", to: "Taghazout", price: 50 },
+  { from: "Aourir", to: "Taghazout", price: 70 },
+  { from: "Agadir", to: "Agadir Airport", price: 200 },
+  { from: "Taghazout", to: "Agadir Airport", price: 300 },
+  { from: "Tamraght", to: "Agadir Airport", price: 280 },
+  { from: "Aourir", to: "Agadir Airport", price: 260 },
+  { from: "Agadir Airport", to: "Agadir", price: 200 },
+  { from: "Agadir Airport", to: "Taghazout", price: 300 },
+  { from: "Agadir Airport", to: "Tamraght", price: 280 },
+  { from: "Agadir Airport", to: "Aourir", price: 260 }
 ];
-
 const STORAGE_KEY = "goTransferData";
 
 const today = () => new Date().toISOString().slice(0, 10);
@@ -30,7 +46,16 @@ const money = value =>
 function readStorage() {
   try {
     const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
-    if (saved && typeof saved === "object") return saved;
+    if (saved && typeof saved === "object") {
+      const savedCities = Array.isArray(saved.cities) ? saved.cities : [];
+      const savedRoutes = Array.isArray(saved.routes) ? saved.routes : [];
+      const routeKeys = new Set(savedRoutes.map(r => `${r.from}__${r.to}`));
+      return {
+        ...saved,
+        cities: [...new Set([...CITIES, ...savedCities])],
+        routes: [...savedRoutes, ...DEFAULT_ROUTES.filter(r => !routeKeys.has(`${r.from}__${r.to}`))]
+      };
+    }
   } catch {}
 
   const readLegacy = key => {
@@ -262,7 +287,16 @@ useEffect(() => {
         typeof cloudRow.data === "object" &&
         !Array.isArray(cloudRow.data)
       ) {
-        setData(cloudRow.data);
+        const cloudData = cloudRow.data;
+        const savedCities = Array.isArray(cloudData.cities) ? cloudData.cities : [];
+        const savedRoutes = Array.isArray(cloudData.routes) ? cloudData.routes : [];
+        const routeKeys = new Set(savedRoutes.map(r => `${r.from}__${r.to}`));
+        setData({
+          ...initialData,
+          ...cloudData,
+          cities: [...new Set([...CITIES, ...savedCities])],
+          routes: [...savedRoutes, ...DEFAULT_ROUTES.filter(r => !routeKeys.has(`${r.from}__${r.to}`))]
+        });
         setCloudReady(true);
       }
       return;
@@ -1458,4 +1492,4 @@ const [authMode, setAuthMode] = useState("login");
       </div>
     </>
   );
-}
+  }
