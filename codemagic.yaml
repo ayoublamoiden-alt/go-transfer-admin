@@ -1,6 +1,6 @@
 workflows:
   ios-build:
-    name: GO TRANSFER iOS Build
+    name: GO TRANSFER iOS Simulator Build
     max_build_duration: 60
     instance_type: mac_mini_m2
 
@@ -18,7 +18,7 @@ workflows:
       - name: Sync iOS project
         script: npx cap sync ios
 
-      - name: Build iOS project
+      - name: Build iOS Simulator
         script: |
           xcodebuild \
             -project ios/App/App.xcodeproj \
@@ -27,4 +27,8 @@ workflows:
             -configuration Debug \
             -destination 'generic/platform=iOS Simulator' \
             CODE_SIGNING_ALLOWED=NO \
+            -derivedDataPath build/ios \
             build
+
+    artifacts:
+      - build/ios/Build/Products/Debug-iphonesimulator/*.app
