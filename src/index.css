@@ -1,59 +1,12 @@
-import { useState } from "react";
-
-export default function App() {
-  const [bookings, setBookings] = useState([
-    { id: 1, from: "Agadir Airport", to: "Agadir", name: "Test User", phone: "0695205007", date: "2026-12-10", passengers: 2, price: 200, status: "New" },
-    { id: 2, from: "Agadir Airport", to: "Taghazout", name: "Ahmed", phone: "0612345678", date: "2026-12-11", passengers: 3, price: 300, status: "Confirmed" },
-  ]);
-  const [filter, setFilter] = useState("All");
-  const filtered = filter === "All" ? bookings : bookings.filter(b => b.status === filter);
-  const total = bookings.reduce((s,b)=>s+b.price,0);
-  const changeStatus = (id, status) => setBookings(bookings.map(b=> b.id===id ? {...b, status} : b));
-  const openWhatsApp = (b) => {
-    const phone = b.phone.replace(/^0/, "212");
-    window.open(`https://wa.me/${phone}?text=Salam ${b.name}, your transfer ${b.from} -> ${b.to} is ${b.status}`, "_blank");
-  };
-
-  return (
-    <div style={{minHeight:"100vh", background:"#0A0A0A", color:"white", fontFamily:"Arial", paddingBottom:40}}>
-      <div style={{display:"flex", justifyContent:"space-between", alignItems:"center", maxWidth:1000, margin:"0 auto", padding:"16px 20px"}}>
-        <div style={{fontSize:24, fontWeight:900}}>GO<span style={{color:"#FF6B00"}}>TRANSFER</span> <span style={{fontSize:12, background:"#FF6B00", padding:"4px 10px", borderRadius:20, marginLeft:8}}>ADMIN</span></div>
-        <div style={{background:"white", color:"black", padding:"8px 16px", borderRadius:20, fontWeight:700, fontSize:14}}>0695205007</div>
-      </div>
-
-      <div style={{maxWidth:1000, margin:"0 auto", padding:"0 20px"}}>
-        <h1 style={{fontSize:32, fontWeight:900, margin:"10px 0 0"}}>Dashboard</h1>
-        <p style={{color:"#aaa", margin:0}}>All bookings in one place</p>
-
-        <div style={{display:"grid", gridTemplateColumns:"1fr 1fr 1fr", gap:12, marginTop:20}}>
-          <div style={{background:"#1A1A1A", border:"1px solid #333", borderRadius:20, padding:18}}><div style={{color:"#aaa", fontSize:13}}>Total Bookings</div><div style={{fontSize:30, fontWeight:900}}>{bookings.length}</div></div>
-          <div style={{background:"#1A1A1A", border:"1px solid #333", borderRadius:20, padding:18}}><div style={{color:"#aaa", fontSize:13}}>Revenue</div><div style={{fontSize:30, fontWeight:900, color:"#FF6B00"}}>{total} MAD</div></div>
-          <div style={{background:"#1A1A1A", border:"1px solid #333", borderRadius:20, padding:18}}><div style={{color:"#aaa", fontSize:13}}>New</div><div style={{fontSize:30, fontWeight:900}}>{bookings.filter(b=>b.status==="New").length}</div></div>
-        </div>
-
-        <div style={{display:"flex", gap:8, marginTop:20}}>
-          {["All","New","Confirmed","Done"].map(f=>(
-            <button key={f} onClick={()=>setFilter(f)} style={{padding:"8px 20px", borderRadius:20, border:"none", fontWeight:700, cursor:"pointer", background: filter===f ? "#FF6B00" : "#333", color:"white"}}>{f}</button>
-          ))}
-        </div>
-
-        <div style={{display:"grid", gap:12, marginTop:14}}>
-          {filtered.map(b=>(
-            <div key={b.id} style={{background:"white", color:"black", borderRadius:20, padding:18, display:"flex", justifyContent:"space-between", flexWrap:"wrap", gap:12}}>
-              <div>
-                <div style={{fontWeight:900, fontSize:18}}>{b.from} → {b.to}</div>
-                <div style={{color:"#666", fontSize:13}}>{b.name} • {b.phone} • {b.date} • {b.passengers} Persons</div>
-                <div style={{marginTop:8}}><span style={{background:"#FFE8D6", color:"#FF6B00", padding:"4px 10px", borderRadius:20, fontWeight:700, fontSize:12}}>{b.status}</span> <span style={{fontWeight:900, marginLeft:8}}>{b.price} MAD</span></div>
-              </div>
-              <div style={{display:"flex", gap:8, alignItems:"center"}}>
-                <button onClick={()=>changeStatus(b.id,"Confirmed")} style={{background:"black", color:"white", padding:"8px 14px", borderRadius:20, border:"none", fontWeight:700, cursor:"pointer"}}>Confirm</button>
-                <button onClick={()=>changeStatus(b.id,"Done")} style={{background:"#22C55E", color:"white", padding:"8px 14px", borderRadius:20, border:"none", fontWeight:700, cursor:"pointer"}}>Done</button>
-                <button onClick={()=>openWhatsApp(b)} style={{background:"#FF6B00", color:"white", padding:"8px 14px", borderRadius:20, border:"none", fontWeight:700, cursor:"pointer"}}>WhatsApp</button>
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
-    </div>
-  );
+* {
+  box-sizing: border-box;
+}
+html, body, #root {
+  margin: 0;
+  min-height: 100%;
+  width: 100%;
+}
+body {
+  font-family: Arial, sans-serif;
+  background: #0A0A0A;
 }
