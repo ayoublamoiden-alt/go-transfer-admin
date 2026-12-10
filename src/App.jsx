@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { supabase } from "./supabase";
 
-export default function App() {
+export default function Admin() {
   const [bookings, setBookings] = useState([]);
   const [filter, setFilter] = useState("All");
   const [loading, setLoading] = useState(true);
@@ -26,8 +26,8 @@ export default function App() {
   };
 
   const openWhatsApp = (b) => {
-    const phone = b.phone.replace(/^0/, "212");
-    window.open(`https://wa.me/${phone}?text=Salam ${b.customer_name}, your transfer ${b.pickup} -> ${b.destination} on ${b.travel_date} is ${b.status}`, "_blank");
+    const phone = (b.phone || "").replace(/[^0-9]/g, "").replace(/^0/, "212");
+    window.open(`https://wa.me/${phone}?text=Salam ${encodeURIComponent(b.customer_name)}, your transfer ${encodeURIComponent(b.pickup)} -> ${encodeURIComponent(b.destination)} on ${b.travel_date} is ${b.status}`, "_blank");
   };
 
   return (
@@ -60,6 +60,7 @@ export default function App() {
               <div>
                 <div style={{fontWeight:"900",fontSize:"18px"}}>{b.pickup} → {b.destination}</div>
                 <div style={{color:"#666",fontSize:"14px"}}>{b.customer_name} • {b.phone} • {b.email} • {b.travel_date} {b.pickup_time ? `at ${b.pickup_time}` : ""}</div>
+                <div style={{color:"#666",fontSize:"13px",marginTop:"4px"}}>💳 {b.payment_method || "Cash"} {b.flight_number ? `• ✈️ ${b.flight_number}` : ""} {b.passengers ? `• 👥 ${b.passengers}` : ""}</div>
                 <div style={{marginTop:"8px"}}><span style={{background:"#ffedd5",color:"#ea580c",padding:"4px 10px",borderRadius:"20px",fontWeight:"700",fontSize:"12px"}}>{b.status}</span> <span style={{fontWeight:"900",marginLeft:"8px"}}>{b.price} MAD</span></div>
               </div>
               <div style={{display:"flex",gap:"8px",alignItems:"center",flexWrap:"wrap"}}>
