@@ -11,47 +11,62 @@ const TEAL = "#00C2A8";
 const GRAD = "linear-gradient(90deg,#FF6B35,#FFB627,#FFD88A,#00C2A8,#0A0F1E)";
 const GRAD_TEXT = "linear-gradient(90deg,#FF6B35,#FFB627,#00C2A8)";
 
-function Logo({ size = 140 }) {
+// اللوغو - غير GO TRANSFER
+function LogoVideo({ size = 180 }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 200 200" style={{ display: "block", margin: "0 auto", background: "#FFF8EC", borderRadius: 32 }}>
-      <defs>
-        <linearGradient id="gGradLogo" x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stopColor="#FF6B35" />
-          <stop offset="35%" stopColor="#FFB627" />
-          <stop offset="60%" stopColor="#00C2A8" />
-          <stop offset="100%" stopColor="#0A0F1E" />
-        </linearGradient>
-      </defs>
-      <path d="M 150 55 A 72 72 0 1 0 152 145 L 152 102 L 108 102" fill="none" stroke="url(#gGradLogo)" strokeWidth="16" strokeLinecap="round" strokeLinejoin="round" />
-      <circle cx="152" cy="102" r="16" fill="#00C2A8" />
-      <circle cx="152" cy="102" r="7" fill="white" />
-      <circle cx="152" cy="102" r="3" fill="#0A0F1E" />
-    </svg>
+    <div style={{ textAlign: "center" }}>
+      <svg width={size} height={size} viewBox="0 0 220 220" fill="none" style={{ display: "block", margin: "0 auto" }}>
+        <defs>
+          <linearGradient id="gMain" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stopColor="#FFB627" />
+            <stop offset="35%" stopColor="#FF6B35" />
+            <stop offset="60%" stopColor="#00C2A8" />
+            <stop offset="100%" stopColor="#0A0F1E" />
+          </linearGradient>
+        </defs>
+        <path d="M 165 55 A 80 80 0 1 0 168 165 L 168 115 L 118 115" stroke="url(#gMain)" strokeWidth="10" strokeLinecap="round" strokeLinejoin="round" />
+        <path d="M 165 55 A 80 80 0 1 0 168 165" stroke="#0A0F1E" strokeWidth="2" fill="none" opacity="0.2" />
+        <path d="M 120 85 Q 150 75 175 90" stroke="#0A0F1E" strokeWidth="1.5" fill="none" opacity="0.4" />
+        <path d="M 115 95 Q 150 85 180 100" stroke="#0A0F1E" strokeWidth="1" fill="none" opacity="0.3" />
+        <path d="M 165 115 C 155 115 148 123 148 132 C 148 145 165 162 165 162 C 165 162 182 145 182 132 C 182 123 175 115 165 115 Z" fill="#00C2A8" />
+        <circle cx="165" cy="132" r="7" fill="white" />
+      </svg>
+      <div style={{ fontSize: 28, fontWeight: 900, color: "#1A1A1A", letterSpacing: 3, lineHeight: 1, marginTop: -8 }}>GO TRANSFER</div>
+    </div>
   );
 }
 
 const ANIM = `
-@keyframes skyMove {
-  0% { background: linear-gradient(180deg,#FFE29A,#FFB627); }
-  35% { background: linear-gradient(180deg,#FFB627,#FF6B35); }
-  70% { background: linear-gradient(180deg,#FF6B35,#E84A8A); }
-  100% { background: linear-gradient(180deg,#7A3A8A,#0A0F1E); }
-}
-@keyframes sunMove {
-  0% { transform: translateY(-30px) scale(1); }
-  100% { transform: translateY(70px) scale(0.9); }
-}
 @keyframes drawG {
-  0% { stroke-dashoffset: 650; }
-  100% { stroke-dashoffset: 0; }
+  0% { stroke-dashoffset: 700; opacity: 0; }
+  10% { opacity: 1; }
+  100% { stroke-dashoffset: 0; opacity: 1; }
 }
-@keyframes letterUp {
+@keyframes pinDrop {
+  0% { opacity: 0; transform: translateY(-40px) scale(0.5); }
+  60% { opacity: 1; transform: translateY(5px) scale(1.1); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes waveLeft {
+  0% { transform: translateX(-100%); opacity: 0; }
+  100% { transform: translateX(0); opacity: 1; }
+}
+@keyframes waveRight {
+  0% { transform: translateX(100%); opacity: 0; }
+  100% { transform: translateX(0); opacity: 1; }
+}
+@keyframes textUp {
   0% { opacity: 0; transform: translateY(20px); }
   100% { opacity: 1; transform: translateY(0); }
 }
+@keyframes sparkle {
+  0%, 100% { opacity: 0; }
+  50% { opacity: 1; }
+}
 @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
-.drawG { stroke-dasharray: 650; animation: drawG 1.4s ease 0.3s forwards; }
-.letterUp { animation: letterUp 0.4s ease forwards; }
+.drawG { stroke-dasharray: 700; animation: drawG 1.5s ease forwards; }
+.pinDrop { animation: pinDrop 0.6s ease forwards; }
+.textUp { animation: textUp 0.8s ease forwards; }
 .fadeIn { animation: fadeIn 0.5s ease; }
 `;
 
@@ -72,10 +87,11 @@ export default function App() {
   const [mapMode, setMapMode] = useState("live");
 
   useEffect(() => {
-    const t1 = setTimeout(() => setStep(1), 300);
-    const t2 = setTimeout(() => setStep(2), 1800);
-    const t3 = setTimeout(() => setSplash(false), 3400);
-    return () => { clearTimeout(t1); clearTimeout(t2); clearTimeout(t3); };
+    const t1 = setTimeout(() => setStep(1), 200);
+    const t2 = setTimeout(() => setStep(2), 1600);
+    const t3 = setTimeout(() => setStep(3), 2400);
+    const t4 = setTimeout(() => setSplash(false), 4200);
+    return () => { clearTimeout(t1); clearTimeout(t2); clearTimeout(t3); clearTimeout(t4); };
   }, []);
 
   function getPrice() {
@@ -99,39 +115,46 @@ export default function App() {
 
   if (splash) {
     return (
-      <div style={{ minHeight: "100vh", position: "relative", overflow: "hidden", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", animation: "skyMove 3.4s ease forwards" }}>
+      <div style={{ minHeight: "100vh", background: "#F5F0E8", display: "flex", alignItems: "center", justifyContent: "center", position: "relative", overflow: "hidden" }}>
         <style>{ANIM}</style>
-        <div style={{ position: "absolute", top: "14%", width: 120, height: 120, borderRadius: "50%", background: "radial-gradient(circle,#FFF3B0,#FFB627,#FF6B35)", boxShadow: "0 0 80px #FFD88A", animation: "sunMove 3.4s ease forwards" }}></div>
-        <div style={{ position: "absolute", top: "10%", left: "15%", fontSize: 22, opacity: 0.8 }}>🕊️</div>
-        <div style={{ position: "absolute", top: "14%", right: "18%", fontSize: 18, opacity: 0.7 }}>🕊️</div>
-        <div style={{ position: "absolute", bottom: "18%", left: "5%", fontSize: 62 }}>🌴</div>
-        <div style={{ position: "absolute", bottom: "18%", right: "5%", fontSize: 62 }}>🌴</div>
-        <div style={{ position: "absolute", bottom: 0, left: 0, right: 0, height: 130, background: "linear-gradient(180deg,#00C2A8,#0A0F1E)" }}></div>
-        {step >= 1 && (
-          <div style={{ position: "relative", zIndex: 5, textAlign: "center", background: "rgba(255,248,236,0.96)", padding: "24px 28px 18px", borderRadius: 36, boxShadow: "0 25px 60px rgba(0,0,0,0.3)" }}>
-            <svg width="170" height="170" viewBox="0 0 200 200" fill="none">
-              <defs><linearGradient id="gGradSplash" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stopColor="#FF6B35" /><stop offset="35%" stopColor="#FFB627" /><stop offset="60%" stopColor="#00C2A8" /><stop offset="100%" stopColor="#0A0F1E" /></linearGradient></defs>
-              <path className="drawG" d="M 150 55 A 72 72 0 1 0 152 145 L 152 102 L 108 102" stroke="url(#gGradSplash)" strokeWidth="15" strokeLinecap="round" strokeLinejoin="round" />
-              <circle cx="152" cy="102" r="15" fill="#00C2A8" />
-              <circle cx="152" cy="102" r="6" fill="white" />
-            </svg>
-            {step >= 2 && (
-              <div style={{ display: "flex", justifyContent: "center", marginTop: 6 }}>
-                {"GoTransfer".split("").map((ch, i) => (
-                  <span key={i} className="letterUp" style={{ fontSize: 36, fontWeight: 900, background: GRAD_TEXT, WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent", animationDelay: (i * 0.06) + "s", opacity: 0 }}>{ch}</span>
-                ))}
-              </div>
-            )}
-            {step >= 2 && (
-              <div style={{ display: "flex", gap: 4, justifyContent: "center", marginTop: 12 }}>
-                <div style={{ width: 28, height: 5, borderRadius: 10, background: "#FF6B35" }}></div>
-                <div style={{ width: 28, height: 5, borderRadius: 10, background: "#FFB627" }}></div>
-                <div style={{ width: 28, height: 5, borderRadius: 10, background: "#00C2A8" }}></div>
-                <div style={{ width: 28, height: 5, borderRadius: 10, background: "#0A0F1E" }}></div>
-              </div>
-            )}
-          </div>
+        <div style={{ position: "absolute", top: "15%", left: "12%", fontSize: 18, animation: "sparkle 1s infinite" }}>✨</div>
+        <div style={{ position: "absolute", top: "70%", right: "10%", fontSize: 16, animation: "sparkle 1.2s infinite" }}>✨</div>
+        <div style={{ position: "absolute", top: "25%", right: "15%", fontSize: 14, animation: "sparkle 0.8s infinite" }}>✨</div>
+        {step >= 3 && (
+          <>
+            <div style={{ position: "absolute", left: 0, top: "55%", width: "60%", height: 60, background: "linear-gradient(90deg,transparent,#00C2A8)", borderRadius: "0 100px 100px 0", opacity: 0.25, animation: "waveLeft 0.8s ease forwards" }}></div>
+            <div style={{ position: "absolute", right: 0, top: "62%", width: "60%", height: 60, background: "linear-gradient(270deg,transparent,#FFB627)", borderRadius: "100px 0 0 100px", opacity: 0.25, animation: "waveRight 0.8s ease forwards" }}></div>
+          </>
         )}
+        <div style={{ textAlign: "center", position: "relative", zIndex: 2 }}>
+          {step >= 1 && (
+            <svg width="240" height="240" viewBox="0 0 220 220" fill="none" style={{ display: "block", margin: "0 auto" }}>
+              <defs>
+                <linearGradient id="gVideo" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stopColor="#FFB627" />
+                  <stop offset="35%" stopColor="#FF6B35" />
+                  <stop offset="60%" stopColor="#00C2A8" />
+                  <stop offset="100%" stopColor="#0A0F1E" />
+                </linearGradient>
+              </defs>
+              <path className="drawG" d="M 165 55 A 80 80 0 1 0 168 165 L 168 115 L 118 115" stroke="url(#gVideo)" strokeWidth="10" strokeLinecap="round" strokeLinejoin="round" />
+              <path d="M 165 55 A 80 80 0 1 0 168 165" stroke="#0A0F1E" strokeWidth="2" fill="none" opacity="0.2" />
+              <path d="M 120 85 Q 150 75 175 90" stroke="#0A0F1E" strokeWidth="1.5" fill="none" opacity="0.4" />
+              <path d="M 115 95 Q 150 85 180 100" stroke="#0A0F1E" strokeWidth="1" fill="none" opacity="0.3" />
+              {step >= 2 && (
+                <g className="pinDrop">
+                  <path d="M 165 115 C 155 115 148 123 148 132 C 148 145 165 162 165 162 C 165 162 182 145 182 132 C 182 123 175 115 165 115 Z" fill="#00C2A8" />
+                  <circle cx="165" cy="132" r="7" fill="white" />
+                </g>
+              )}
+            </svg>
+          )}
+          {step >= 3 && (
+            <div className="textUp" style={{ marginTop: -10 }}>
+              <div style={{ fontSize: 36, fontWeight: 900, color: "#1A1A1A", letterSpacing: 4, lineHeight: 1 }}>GO TRANSFER</div>
+            </div>
+          )}
+        </div>
       </div>
     );
   }
@@ -140,8 +163,8 @@ export default function App() {
     return (
       <div style={{ minHeight: "100vh", background: BG, display: "flex", alignItems: "center", justifyContent: "center", padding: 20, color: DARK }}>
         <div style={{ background: CARD, padding: 28, borderRadius: 28, textAlign: "center", maxWidth: 420, width: "100%", boxShadow: "0 10px 30px rgba(255,107,53,0.15)" }}>
-          <Logo size={110} />
-          <div style={{ fontSize: 60 }}>✅</div><h2>Réservé! {name}</h2><p style={{ color: "#666" }}>{pickup} → {dropoff} • {price} MAD</p>
+          <LogoVideo size={120} />
+          <div style={{ fontSize: 50 }}>✅</div><h2>Réservé! {name}</h2><p style={{ color: "#666" }}>{pickup} → {dropoff} • {price} MAD</p>
           <a href={waLink} target="_blank" rel="noreferrer" style={{ display: "block", background: "#25D366", color: "white", padding: 15, borderRadius: 16, textDecoration: "none", fontWeight: 900 }}>💬 Confirmer WhatsApp</a>
           <button onClick={() => setDone(false)} style={{ marginTop: 12, background: "none", border: 0, color: "#888", cursor: "pointer" }}>Réserver un autre →</button>
         </div>
@@ -156,7 +179,7 @@ export default function App() {
         <div style={{ position: "fixed", inset: 0, background: "rgba(10,15,30,0.4)", zIndex: 100 }} onClick={() => setMenuOpen(false)}>
           <div style={{ width: 330, maxWidth: "88vw", height: "100%", background: "white", padding: 20, overflowY: "auto", display: "flex", flexDirection: "column" }} onClick={e => e.stopPropagation()}>
             <div style={{ display: "flex", alignItems: "center", gap: 12, paddingBottom: 16, borderBottom: "1px solid #F5E6D0" }}>
-              <Logo size={52} />
+              <div style={{ width: 60, height: 60, background: "#FFF8EC", borderRadius: 16, display: "flex", alignItems: "center", justifyContent: "center", overflow: "hidden" }}><LogoVideo size={60} /></div>
               <div><div style={{ fontSize: 18, fontWeight: 800 }}>Ayoub</div><div style={{ fontSize: 13, color: GOLD }}>⭐⭐⭐⭐⭐ 5.0 (10)</div></div><span style={{ marginLeft: "auto", fontSize: 20, color: "#888" }}>›</span>
             </div>
             <div style={{ marginTop: 12, display: "flex", flexDirection: "column" }}>
@@ -173,10 +196,8 @@ export default function App() {
         <div style={{ background: CARD, padding: "8px 12px", borderRadius: 20, fontSize: 12, fontWeight: 800, border: "1px solid #F5E6D0" }}>🟢 Online</div>
       </div>
       <div className="fadeIn" style={{ maxWidth: 520, margin: "0 auto", padding: "0 20px 20px" }}>
-        <div style={{ textAlign: "center", marginBottom: 18 }}>
-          <Logo size={140} />
-          <div style={{ fontSize: 34, fontWeight: 900, background: GRAD_TEXT, WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent", marginTop: 10, lineHeight: 1 }}>GoTransfer</div>
-          <div style={{ display: "flex", gap: 4, justifyContent: "center", marginTop: 10 }}><div style={{ width: 32, height: 5, borderRadius: 10, background: "#FF6B35" }}></div><div style={{ width: 32, height: 5, borderRadius: 10, background: "#FFB627" }}></div><div style={{ width: 32, height: 5, borderRadius: 10, background: "#00C2A8" }}></div><div style={{ width: 32, height: 5, borderRadius: 10, background: "#0A0F1E" }}></div></div>
+        <div style={{ textAlign: "center", marginBottom: 18, background: "#F5F0E8", padding: "20px 16px 16px", borderRadius: 28, boxShadow: "0 8px 24px rgba(0,0,0,0.06)" }}>
+          <LogoVideo size={170} />
         </div>
         <div style={{ marginBottom: 16 }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
