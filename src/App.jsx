@@ -11,8 +11,7 @@ const TEAL = "#00C2A8";
 const GRAD = "linear-gradient(90deg,#FF6B35,#FFB627,#FFD88A,#00C2A8,#0A0F1E)";
 const GRAD_TEXT = "linear-gradient(90deg,#FF6B35,#FFB627,#00C2A8)";
 
-// اللوغو - غير GO TRANSFER
-function LogoVideo({ size = 180 }) {
+function LogoVideo({ size = 120 }) {
   return (
     <div style={{ textAlign: "center" }}>
       <svg width={size} height={size} viewBox="0 0 220 220" fill="none" style={{ display: "block", margin: "0 auto" }}>
@@ -31,7 +30,7 @@ function LogoVideo({ size = 180 }) {
         <path d="M 165 115 C 155 115 148 123 148 132 C 148 145 165 162 165 162 C 165 162 182 145 182 132 C 182 123 175 115 165 115 Z" fill="#00C2A8" />
         <circle cx="165" cy="132" r="7" fill="white" />
       </svg>
-      <div style={{ fontSize: 28, fontWeight: 900, color: "#1A1A1A", letterSpacing: 3, lineHeight: 1, marginTop: -8 }}>GO TRANSFER</div>
+      <div style={{ fontSize: 24, fontWeight: 900, color: "#1A1A1A", letterSpacing: 3, lineHeight: 1, marginTop: -8 }}>GO TRANSFER</div>
     </div>
   );
 }
@@ -173,7 +172,7 @@ export default function App() {
   }
 
   return (
-    <div style={{ fontFamily: "system-ui", background: BG, color: DARK, minHeight: "100vh" }}>
+    <div style={{ fontFamily: "system-ui", background: BG, color: DARK, minHeight: "100vh", position: "relative" }}>
       <style>{ANIM}</style>
       {menuOpen && (
         <div style={{ position: "fixed", inset: 0, background: "rgba(10,15,30,0.4)", zIndex: 100 }} onClick={() => setMenuOpen(false)}>
@@ -191,40 +190,70 @@ export default function App() {
           </div>
         </div>
       )}
-      <div style={{ padding: "14px 16px", display: "flex", justifyContent: "space-between", alignItems: "center", maxWidth: 520, margin: "0 auto" }}>
-        <button onClick={() => setMenuOpen(true)} style={{ width: 44, height: 44, background: CARD, borderRadius: 14, border: "1px solid #F5E6D0", color: DARK, fontSize: 22, cursor: "pointer", boxShadow: "0 2px 10px rgba(255,107,53,0.1)" }}>☰</button>
-        <div style={{ background: CARD, padding: "8px 12px", borderRadius: 20, fontSize: 12, fontWeight: 800, border: "1px solid #F5E6D0" }}>🟢 Online</div>
+
+      <div style={{ position: "fixed", top: 0, left: 0, right: 0, height: "62vh", zIndex: 0 }}>
+        <div style={{ width: "100%", height: "100%", filter: "sepia(0.18) saturate(1.35) hue-rotate(-8deg) contrast(1.05) brightness(0.95)" }}>
+          <iframe title="GoTransfer Map" style={{ width: "100%", height: "100%", border: 0, display: "block" }} loading="lazy" src={mapMode === "live" ? "https://www.google.com/maps?q=" + encodeURIComponent(dropoff + ", Agadir, Morocco") + "&z=13&output=embed" : "https://www.google.com/maps?saddr=" + encodeURIComponent(pickup + ", Agadir") + "&daddr=" + encodeURIComponent(dropoff + ", Agadir") + "&output=embed"} />
+        </div>
+        <div style={{ position: "absolute", bottom: 0, left: 0, right: 0, height: 80, background: "linear-gradient(180deg,transparent,#FFF8EC)" }}></div>
       </div>
-      <div className="fadeIn" style={{ maxWidth: 520, margin: "0 auto", padding: "0 20px 20px" }}>
-        <div style={{ textAlign: "center", marginBottom: 18, background: "#F5F0E8", padding: "20px 16px 16px", borderRadius: 28, boxShadow: "0 8px 24px rgba(0,0,0,0.06)" }}>
-          <LogoVideo size={170} />
+
+      <div style={{ position: "fixed", top: 0, left: 0, right: 0, zIndex: 10, padding: "14px 16px", display: "flex", justifyContent: "space-between", alignItems: "center", maxWidth: 520, margin: "0 auto" }}>
+        <button onClick={() => setMenuOpen(true)} style={{ width: 44, height: 44, background: "rgba(10,15,30,0.85)", borderRadius: 14, border: 0, color: "white", fontSize: 22, cursor: "pointer" }}>☰</button>
+        <div style={{ background: "rgba(255,255,255,0.95)", padding: "8px 12px", borderRadius: 20, fontSize: 12, fontWeight: 800 }}>🟢 Online</div>
+      </div>
+
+      <div onClick={() => setMapMode(mapMode === "live" ? "route" : "live")} style={{ position: "fixed", top: 72, left: "50%", transform: "translateX(-50%)", zIndex: 10, width: "100%", maxWidth: 480, padding: "0 20px", boxSizing: "border-box", cursor: "pointer" }}>
+        <div style={{ background: "rgba(10,15,30,0.9)", color: "white", padding: "12px 16px", borderRadius: 16, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+          <div>
+            <div style={{ fontSize: 11, color: "#AAA" }}>Pickup point</div>
+            <div style={{ fontSize: 14, fontWeight: 700, lineHeight: 1.3 }}>{pickup}, Morocco</div>
+          </div>
+          <div style={{ fontSize: 20 }}>›</div>
         </div>
-        <div style={{ marginBottom: 16 }}>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
-            <h3 style={{ margin: 0, fontSize: 18, color: DARK }}>📍 Live Map - Inside App</h3>
-            <div style={{ display: "flex", gap: 6 }}>
-              <button type="button" onClick={() => setMapMode("live")} style={{ padding: "6px 12px", borderRadius: 20, border: 0, background: mapMode === "live" ? DARK : "white", color: mapMode === "live" ? "white" : DARK, fontSize: 12, fontWeight: 800, cursor: "pointer" }}>Live</button>
-              <button type="button" onClick={() => setMapMode("route")} style={{ padding: "6px 12px", borderRadius: 20, border: 0, background: mapMode === "route" ? TEAL : "white", color: mapMode === "route" ? "white" : DARK, fontSize: 12, fontWeight: 800, cursor: "pointer" }}>Route</button>
+        <div style={{ display: "flex", justifyContent: "center", marginTop: 8 }}>
+          <div style={{ width: 36, height: 36, background: "white", borderRadius: 10, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 20, boxShadow: "0 4px 12px rgba(0,0,0,0.3)" }}>🧍</div>
+        </div>
+      </div>
+
+      <div className="fadeIn" style={{ position: "relative", zIndex: 5, marginTop: "58vh", background: BG, borderRadius: "28px 28px 0 0", padding: "12px 20px 20px", maxWidth: 520, marginLeft: "auto", marginRight: "auto", boxShadow: "0 -10px 30px rgba(0,0,0,0.2)" }}>
+        <div style={{ width: 50, height: 5, borderRadius: 10, background: "#DDD", margin: "0 auto 14px" }}></div>
+
+        <div style={{ background: DARK, color: "white", padding: "16px 16px", borderRadius: 20, display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14 }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+            <div style={{ fontSize: 32 }}>🚗</div>
+            <div>
+              <div style={{ fontSize: 20, fontWeight: 900, lineHeight: 1.1 }}>Where to & for</div>
+              <div style={{ fontSize: 20, fontWeight: 900, lineHeight: 1.1 }}>how much?</div>
             </div>
           </div>
-          <div style={{ borderRadius: 20, overflow: "hidden", border: "2px solid white", boxShadow: "0 8px 24px rgba(255,107,53,0.15)", position: "relative" }}>
-            <iframe title="GoTransfer Map - Inside App" style={{ width: "100%", height: 300, border: 0, display: "block" }} loading="lazy" src={mapMode === "live" ? "https://www.google.com/maps?q=" + encodeURIComponent(dropoff + ", Agadir, Morocco") + "&z=13&output=embed" : "https://www.google.com/maps?saddr=" + encodeURIComponent(pickup + ", Agadir") + "&daddr=" + encodeURIComponent(dropoff + ", Agadir") + "&output=embed"} />
-            <div style={{ position: "absolute", top: 12, left: 12, background: "white", padding: "8px 12px", borderRadius: 20, fontSize: 12, fontWeight: 800, boxShadow: "0 4px 12px rgba(0,0,0,0.15)", display: "flex", alignItems: "center", gap: 6 }}>
-              <span style={{ width: 8, height: 8, borderRadius: "50%", background: "#22C55E", display: "inline-block" }}></span> Driver is 8 min away
-            </div>
-            <div style={{ position: "absolute", bottom: 12, left: 12, right: 12, background: "rgba(255,255,255,0.95)", padding: "10px 12px", borderRadius: 14, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-              <div><div style={{ fontSize: 11, color: "#888" }}>{pickup} → {dropoff}</div><b style={{ fontSize: 13 }}>{price} MAD • ~35 min</b></div>
-              <div style={{ background: GRAD, color: "white", padding: "8px 12px", borderRadius: 12, fontSize: 12, fontWeight: 800 }}>🚗 Ayoub</div>
-            </div>
+          <div style={{ fontSize: 28 }}>→</div>
+        </div>
+
+        <div style={{ display: "flex", gap: 10, marginBottom: 14 }}>
+          <div style={{ flex: 1.3, background: CARD, padding: 14, borderRadius: 18, border: "1px solid #F5E6D0" }}>
+            <div style={{ fontSize: 14, fontWeight: 700 }}>Share your ride</div>
+            <div style={{ fontSize: 32, textAlign: "center", marginTop: 10 }}>🚗👥</div>
           </div>
-          <div style={{ display: "flex", gap: 8, marginTop: 10 }}>
-            <div style={{ flex: 1, background: CARD, padding: 12, borderRadius: 14, textAlign: "center", boxShadow: "0 2px 10px rgba(0,0,0,0.05)" }}><div style={{ fontSize: 11, color: "#888" }}>🚗 Driver</div><b style={{ fontSize: 13 }}>Ayoub • 8 min</b></div>
-            <div style={{ flex: 1, background: CARD, padding: 12, borderRadius: 14, textAlign: "center", boxShadow: "0 2px 10px rgba(0,0,0,0.05)" }}><div style={{ fontSize: 11, color: "#888" }}>📍 To</div><b style={{ fontSize: 13 }}>{dropoff}</b></div>
-            <div style={{ flex: 1, background: CARD, padding: 12, borderRadius: 14, textAlign: "center", boxShadow: "0 2px 10px rgba(0,0,0,0.05)" }}><div style={{ fontSize: 11, color: "#888" }}>⭐ Rating</div><b style={{ fontSize: 13 }}>4.98 ⭐</b></div>
+          <div style={{ flex: 1, display: "flex", flexDirection: "column", gap: 10 }}>
+            <div style={{ background: CARD, padding: 12, borderRadius: 18, border: "1px solid #F5E6D0", flex: 1 }}>
+              <div style={{ fontSize: 13, fontWeight: 700 }}>Request a car</div>
+              <div style={{ fontSize: 28, textAlign: "right" }}>🚙</div>
+            </div>
+            <div style={{ background: CARD, padding: 12, borderRadius: 18, border: "1px solid #F5E6D0", flex: 1 }}>
+              <div style={{ fontSize: 13, fontWeight: 700 }}>Send parcel</div>
+              <div style={{ fontSize: 28, textAlign: "right" }}>📦</div>
+            </div>
           </div>
         </div>
-        <form onSubmit={handleBook} style={{ background: CARD, borderRadius: 28, padding: 22, boxShadow: "0 10px 30px rgba(255,107,53,0.12)" }}>
-          <h2 style={{ margin: "0 0 16px", fontSize: 26, color: DARK }}>Your Transfer</h2>
+
+        <div style={{ display: "flex", gap: 6, marginBottom: 14, background: "white", padding: 4, borderRadius: 20, border: "1px solid #F5E6D0", width: "fit-content" }}>
+          <button type="button" onClick={() => setMapMode("live")} style={{ padding: "6px 14px", borderRadius: 16, border: 0, background: mapMode === "live" ? DARK : "transparent", color: mapMode === "live" ? "white" : DARK, fontSize: 12, fontWeight: 800, cursor: "pointer" }}>Live Map</button>
+          <button type="button" onClick={() => setMapMode("route")} style={{ padding: "6px 14px", borderRadius: 16, border: 0, background: mapMode === "route" ? TEAL : "transparent", color: mapMode === "route" ? "white" : DARK, fontSize: 12, fontWeight: 800, cursor: "pointer" }}>Route</button>
+        </div>
+
+        <form onSubmit={handleBook} style={{ background: CARD, borderRadius: 24, padding: 18, boxShadow: "0 4px 20px rgba(0,0,0,0.06)" }}>
+          <h2 style={{ margin: "0 0 12px", fontSize: 22 }}>Your Transfer</h2>
           <div style={{ background: "#FFFBF5", borderRadius: 16, padding: "16px 16px 16px 56px", position: "relative", marginBottom: 10, border: "1px solid #F5E6D0" }}>
             <div style={{ position: "absolute", left: 16, top: 18, fontSize: 26 }}>📍</div>
             <div style={{ fontSize: 12, color: GOLD, fontWeight: 800 }}>From:</div>
@@ -260,14 +289,22 @@ export default function App() {
           <div style={{ background: BG, padding: "18px 18px 10px", borderRadius: 20 }}>
             <div style={{ fontSize: 13, background: GRAD_TEXT, WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent", fontWeight: 800 }}>Ride Price</div>
             <div style={{ fontSize: 62, fontWeight: 900, lineHeight: 1, background: GRAD_TEXT, WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent" }}>{price} MAD</div>
-            <div style={{ color: "#666", fontSize: 13, marginTop: 8 }}>Private sedan • Approx. 35 min • Free cancellation</div>
+            <div style={{ color: "#666", fontSize: 13, marginTop: 8 }}>Private sedan • Approx. 35 min • Free cancellation • Driver Ayoub • 4.98 ⭐</div>
             {payment === "Virement 15%" && <div style={{ marginTop: 10, fontSize: 12, background: "white", color: DARK, padding: 10, borderRadius: 12, border: "1px solid #F5E6D0" }}>RIB: {RIB}<br />Pay {deposit} MAD now, rest on arrival</div>}
             <button style={{ width: "100%", marginTop: 14, background: GRAD, color: "white", padding: 16, border: 0, borderRadius: 14, fontWeight: 900, fontSize: 22, cursor: "pointer", boxShadow: "0 8px 20px rgba(255,107,53,0.35)" }}>Book Now</button>
             <div style={{ textAlign: "center", fontSize: 12, color: "#888", margin: "10px 0 4px" }}>Secure payment • 24/7 support</div>
           </div>
         </form>
+
+        <div style={{ display: "flex", justifyContent: "center", marginTop: 16 }}>
+          <div style={{ background: DARK, padding: 6, borderRadius: 30, display: "flex", gap: 4 }}>
+            <button type="button" style={{ padding: "10px 20px", borderRadius: 24, border: 0, background: "#3A4A6B", color: "white", fontWeight: 800 }}>🔀 Ride</button>
+            <button type="button" style={{ padding: "10px 20px", borderRadius: 24, border: 0, background: "transparent", color: "white", fontWeight: 800 }}>📋 My orders</button>
+          </div>
+        </div>
       </div>
-      <a href={waLink} target="_blank" rel="noreferrer" style={{ position: "fixed", bottom: 20, right: 20, width: 62, height: 62, background: "#25D366", borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 30, textDecoration: "none", zIndex: 99 }}>💬</a>
+
+      <a href={waLink} target="_blank" rel="noreferrer" style={{ position: "fixed", bottom: 20, right: 20, width: 56, height: 56, background: "#25D366", borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 28, textDecoration: "none", zIndex: 99 }}>💬</a>
     </div>
   );
 }
