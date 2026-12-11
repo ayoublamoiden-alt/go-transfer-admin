@@ -1,16 +1,16 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { supabase } from "./supabase";
 
 const WHATSAPP = "212695205007";
 const RIB = "230 411 3615904211014000 95";
 const BG = "#0A1F3D";
 const GOLD = "#FFCC33";
-const ANIM = "@keyframes float{0%{transform:translateY(0)}50%{transform:translateY(-8px)}100%{transform:translateY(0)}} @keyframes waPulse{0%{box-shadow:0 0 0 0 rgba(37,211,102,0.6)}70%{box-shadow:0 0 0 22px rgba(37,211,102,0)}100%{box-shadow:0 0 0 0 rgba(37,211,102,0)}} @keyframes slideIn{from{transform:translateX(-100%)}to{transform:translateX(0)}} .float{animation:float 3s ease-in-out infinite} .waBtn{animation:waPulse 1.8s infinite} .menuSlide{animation:slideIn 0.3s ease}";
+const ANIM = "@keyframes float{0%{transform:translateY(0)}50%{transform:translateY(-8px)}100%{transform:translateY(0)}} @keyframes waPulse{0%{box-shadow:0 0 0 0 rgba(37,211,102,0.6)}70%{box-shadow:0 0 0 22px rgba(37,211,102,0)}100%{box-shadow:0 0 0 0 rgba(37,211,102,0)}} @keyframes slideIn{from{transform:translateX(-100%)}to{transform:translateX(0)}} @keyframes pop{from{transform:scale(0.9);opacity:0}to{transform:scale(1);opacity:1}} .float{animation:float 3s ease-in-out infinite} .waBtn{animation:waPulse 1.8s infinite} .menuSlide{animation:slideIn 0.3s ease} .pop{animation:pop 0.25s ease}";
 
 const T = {
-  FR: { badge: "🇲🇦 TRANSFERT PRIVE AU MAROC", title1: "Votre Trajet au", title2: "Maroc", title3: "est Prêt.", sub: "Choisissez la voiture exacte. D'Agadir à Marrakech, Taghazout, Essaouira.", bookTitle: "Réservez votre trajet", bookSub: "30 secondes • Sans prépaiement", from: "📍 DEPART", to: "🏁 DESTINATION", date: "📅 DATE", time: "🕐 HEURE", chooseCar: "🚗 CHOISISSEZ VOTRE VOITURE", chooseDriver: "👨‍✈️ CHOISISSEZ VOTRE CHAUFFEUR", passengers: "👥 PASSAGERS", luggage: "🧳 BAGAGES", name: "👤 NOM COMPLET", phone: "📱 WHATSAPP", payment: "💳 MODE DE PAIEMENT - VIREMENT 15%", payArrival: "💵 Payer à l'arrivée", virement: "🏦 Virement 15%", total: "TOTAL • PRIX FIXE", bookBtn: "Réserver Maintenant → 🚀", bookVirement: "Réserver avec 15% Virement → 🏦", fleet: "Notre Flotte au Maroc 🇲🇦", joinTitle: "Vous avez une voiture au Maroc?", joinSub: "Gagnez avec nous.", joinForm: "Rejoindre comme Chauffeur 🚖", joinBtn: "Rejoindre l'Équipe Maroc → 💬", booked: "Réservé! ✅", thanks: "Merci", confirmWa: "💬 Confirmer sur WhatsApp", sendReceipt: "📤 Envoyer le Reçu sur WhatsApp", another: "Réserver un autre →", },
-  EN: { badge: "🇲🇦 PRIVATE TRANSFER IN MOROCCO", title1: "Your Ride in", title2: "Morocco", title3: "is Ready.", sub: "Choose the exact car. From Agadir to Marrakech, Taghazout, Essaouira.", bookTitle: "Book your ride", bookSub: "30 seconds • No prepayment", from: "📍 FROM", to: "🏁 TO", date: "📅 DATE", time: "🕐 TIME", chooseCar: "🚗 CHOOSE YOUR CAR", chooseDriver: "👨‍✈️ CHOOSE YOUR DRIVER", passengers: "👥 PASSENGERS", luggage: "🧳 LUGGAGE", name: "👤 FULL NAME", phone: "📱 WHATSAPP", payment: "💳 PAYMENT - VIREMENT 15%", payArrival: "💵 Pay on Arrival", virement: "🏦 Virement 15%", total: "TOTAL • FIXED PRICE", bookBtn: "Book Now → 🚀", bookVirement: "Book with 15% Virement → 🏦", fleet: "Our Fleet in Morocco 🇲🇦", joinTitle: "Have a car in Morocco?", joinSub: "Earn with us.", joinForm: "Join as a Driver 🚖", joinBtn: "Join Team Morocco → 💬", booked: "Booked! ✅", thanks: "Thank you", confirmWa: "💬 Confirm on WhatsApp", sendReceipt: "📤 Send Receipt on WhatsApp", another: "Book another →", },
-  AR: { badge: "🇲🇦 نقل خاص في المغرب", title1: "رحلتك في", title2: "المغرب", title3: "جاهزة.", sub: "اختر السيارة المناسبة. من أكادير إلى مراكش، تاغزوت، الصويرة.", bookTitle: "احجز رحلتك", bookSub: "30 ثانية • بدون دفع مسبق", from: "📍 من", to: "🏁 إلى", date: "📅 التاريخ", time: "🕐 الوقت", chooseCar: "🚗 اختر سيارتك", chooseDriver: "👨‍✈️ اختر سائقك", passengers: "👥 المسافرون", luggage: "🧳 الأمتعة", name: "👤 الاسم الكامل", phone: "📱 واتساب", payment: "💳 طريقة الدفع - تحويل 15%", payArrival: "💵 الدفع عند الوصول", virement: "🏦 تحويل 15%", total: "المجموع • ثمن ثابت", bookBtn: "احجز الآن → 🚀", bookVirement: "احجز بتحويل 15% → 🏦", fleet: "أسطولنا في المغرب 🇲🇦", joinTitle: "عندك سيارة في المغرب؟", joinSub: "اربح معنا.", joinForm: "انضم كسائق 🚖", joinBtn: "انضم لفريق المغرب → 💬", booked: "تم الحجز! ✅", thanks: "شكرا", confirmWa: "💬 تأكيد على واتساب", sendReceipt: "📤 أرسل الوصل على واتساب", another: "احجز رحلة أخرى →", },
+  FR: { badge: "🇲🇦 TRANSFERT PRIVE AU MAROC", title1: "Votre Trajet au", title2: "Maroc", title3: "est Prêt.", sub: "Choisissez la voiture exacte. D'Agadir à Marrakech, Taghazout, Essaouira.", bookTitle: "Réservez votre trajet", bookSub: "30 secondes • Sans prépaiement", from: "📍 DEPART", to: "🏁 DESTINATION", date: "📅 DATE", time: "🕐 HEURE", chooseCar: "🚗 CHOISISSEZ VOTRE VOITURE", chooseDriver: "👨‍✈️ CHOISISSEZ VOTRE CHAUFFEUR", passengers: "👥 PASSAGERS", luggage: "🧳 BAGAGES", name: "👤 NOM COMPLET", phone: "📱 WHATSAPP", payment: "💳 MODE DE PAIEMENT - VIREMENT 15%", payArrival: "💵 Payer à l'arrivée", virement: "🏦 Virement 15%", total: "TOTAL • PRIX FIXE", bookBtn: "Réserver Maintenant → 🚀", bookVirement: "Réserver avec 15% Virement → 🏦", fleet: "Notre Flotte au Maroc 🇲🇦", joinTitle: "Vous avez une voiture au Maroc?", joinSub: "Gagnez avec nous.", joinForm: "Rejoindre comme Chauffeur 🚖", joinBtn: "Rejoindre l'Équipe Maroc → 💬", booked: "Réservé! ✅", thanks: "Merci", confirmWa: "💬 Confirmer sur WhatsApp", sendReceipt: "📤 Envoyer le Reçu sur WhatsApp", another: "Réserver un autre →", installBtn: "📲 Install App", installTitle: "📲 Installer GO TRANSFER", installSub: "Sans App Store, sans Play Store - Gratuit", },
+  EN: { badge: "🇲🇦 PRIVATE TRANSFER IN MOROCCO", title1: "Your Ride in", title2: "Morocco", title3: "is Ready.", sub: "Choose the exact car. From Agadir to Marrakech, Taghazout, Essaouira.", bookTitle: "Book your ride", bookSub: "30 seconds • No prepayment", from: "📍 FROM", to: "🏁 TO", date: "📅 DATE", time: "🕐 TIME", chooseCar: "🚗 CHOOSE YOUR CAR", chooseDriver: "👨‍✈️ CHOOSE YOUR DRIVER", passengers: "👥 PASSENGERS", luggage: "🧳 LUGGAGE", name: "👤 FULL NAME", phone: "📱 WHATSAPP", payment: "💳 PAYMENT - VIREMENT 15%", payArrival: "💵 Pay on Arrival", virement: "🏦 Virement 15%", total: "TOTAL • FIXED PRICE", bookBtn: "Book Now → 🚀", bookVirement: "Book with 15% Virement → 🏦", fleet: "Our Fleet in Morocco 🇲🇦", joinTitle: "Have a car in Morocco?", joinSub: "Earn with us.", joinForm: "Join as a Driver 🚖", joinBtn: "Join Team Morocco → 💬", booked: "Booked! ✅", thanks: "Thank you", confirmWa: "💬 Confirm on WhatsApp", sendReceipt: "📤 Send Receipt on WhatsApp", another: "Book another →", installBtn: "📲 Install App", installTitle: "📲 Install GO TRANSFER", installSub: "No App Store, No Play Store - Free", },
+  AR: { badge: "🇲🇦 نقل خاص في المغرب", title1: "رحلتك في", title2: "المغرب", title3: "جاهزة.", sub: "اختر السيارة المناسبة. من أكادير إلى مراكش، تاغزوت، الصويرة.", bookTitle: "احجز رحلتك", bookSub: "30 ثانية • بدون دفع مسبق", from: "📍 من", to: "🏁 إلى", date: "📅 التاريخ", time: "🕐 الوقت", chooseCar: "🚗 اختر سيارتك", chooseDriver: "👨‍✈️ اختر سائقك", passengers: "👥 المسافرون", luggage: "🧳 الأمتعة", name: "👤 الاسم الكامل", phone: "📱 واتساب", payment: "💳 طريقة الدفع - تحويل 15%", payArrival: "💵 الدفع عند الوصول", virement: "🏦 تحويل 15%", total: "المجموع • ثمن ثابت", bookBtn: "احجز الآن → 🚀", bookVirement: "احجز بتحويل 15% → 🏦", fleet: "أسطولنا في المغرب 🇲🇦", joinTitle: "عندك سيارة في المغرب؟", joinSub: "اربح معنا.", joinForm: "انضم كسائق 🚖", joinBtn: "انضم لفريق المغرب → 💬", booked: "تم الحجز! ✅", thanks: "شكرا", confirmWa: "💬 تأكيد على واتساب", sendReceipt: "📤 أرسل الوصل على واتساب", another: "احجز رحلة أخرى →", installBtn: "📲 ثبّت التطبيق", installTitle: "📲 ثبّت GO TRANSFER", installSub: "بدون App Store، بدون Play Store - مجاني", },
 };
 
 const VEHICLES = [
@@ -25,6 +25,8 @@ export default function App() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [mode, setMode] = useState("client");
   const [page, setPage] = useState("home");
+  const [showInstall, setShowInstall] = useState(false);
+  const [deferredPrompt, setDeferredPrompt] = useState(null);
   const [pickup, setPickup] = useState("Agadir Airport (AGA)");
   const [dropoff, setDropoff] = useState("Agadir");
   const [travel_date, setTravelDate] = useState("2026-12-10");
@@ -56,6 +58,23 @@ export default function App() {
   const [dDone, setDDone] = useState(false);
   const [dLoading, setDLoading] = useState(false);
 
+  useEffect(() => {
+    const handler = (e) => { e.preventDefault(); setDeferredPrompt(e); };
+    window.addEventListener("beforeinstallprompt", handler);
+    return () => window.removeEventListener("beforeinstallprompt", handler);
+  }, []);
+
+  async function handleInstallClick() {
+    if (deferredPrompt) {
+      deferredPrompt.prompt();
+      const { outcome } = await deferredPrompt.userChoice;
+      if (outcome === "accepted") setDeferredPrompt(null);
+      setShowInstall(false);
+    } else {
+      setShowInstall(true);
+    }
+  }
+
   async function handleBook(e) {
     e.preventDefault();
     setLoading(true); setError("");
@@ -83,7 +102,7 @@ export default function App() {
   const waReceipt = "https://wa.me/" + WHATSAPP + "?text=" + encodeURIComponent("Bonjour! J'ai réservé " + selected.car + " de " + pickup + " à " + dropoff + ". Nom: " + name + ". J'ai payé " + deposit + " MAD par Virement au RIB " + RIB + ". Voici mon reçu.");
   const menuItem = { width: "100%", textAlign: "left", padding: "13px 12px", borderRadius: 14, border: 0, background: "transparent", color: "white", cursor: "pointer", fontSize: 14, display: "flex", alignItems: "center", gap: 12 };
 
-  const menuLabel = lang === "FR" ? { city: "🚗 City Rides - Agadir", history: "📜 Order History", city2city: "🌍 City to City", courier: "📦 Couriers - Livraison", saved: "🔖 Saved Places", freight: "🚛 Freight - Transport Marchandises", notif: "🔔 Notifications", safety: "🛡️ Safety - Sécurité", settings: "⚙️ Settings - Paramètres", support: "💬 Support - Aide", driverMode: "👨‍✈️ Driver Mode", profileName: "AYOUB LAMOIDEN", profileSub: "⭐ 5.0 • Client VIP • Agadir" } : lang === "AR" ? { city: "🚗 رحلات المدينة - أكادير", history: "📜 تاريخ الطلبات", city2city: "🌍 من مدينة لمدينة", courier: "📦 توصيل", saved: "🔖 الأماكن المحفوظة", freight: "🚛 نقل البضائع", notif: "🔔 الإشعارات", safety: "🛡️ الأمان", settings: "⚙️ الإعدادات", support: "💬 الدعم", driverMode: "👨‍✈️ وضع السائق", profileName: "AYOUB LAMOIDEN", profileSub: "⭐ 5.0 • زبون VIP • أكادير" } : { city: "🚗 City Rides - Agadir", history: "📜 Order History", city2city: "🌍 City to City", courier: "📦 Couriers", saved: "🔖 Saved Places", freight: "🚛 Freight", notif: "🔔 Notifications", safety: "🛡️ Safety", settings: "⚙️ Settings", support: "💬 Support", driverMode: "👨‍✈️ Driver Mode", profileName: "AYOUB LAMOIDEN", profileSub: "⭐ 5.0 • VIP Client • Agadir" };
+  const menuLabel = lang === "FR" ? { city: "🚗 City Rides - Agadir", history: "📜 Order History", city2city: "🌍 City to City", courier: "📦 Couriers - Livraison", saved: "🔖 Saved Places", freight: "🚛 Freight", notif: "🔔 Notifications", safety: "🛡️ Safety - Sécurité", settings: "⚙️ Settings - Paramètres", support: "💬 Support - Aide", driverMode: "👨‍✈️ Driver Mode", profileName: "AYOUB LAMOIDEN", profileSub: "⭐ 5.0 • Client VIP • Agadir" } : lang === "AR" ? { city: "🚗 رحلات المدينة - أكادير", history: "📜 تاريخ الطلبات", city2city: "🌍 من مدينة لمدينة", courier: "📦 توصيل", saved: "🔖 الأماكن المحفوظة", freight: "🚛 نقل البضائع", notif: "🔔 الإشعارات", safety: "🛡️ الأمان", settings: "⚙️ الإعدادات", support: "💬 الدعم", driverMode: "👨‍✈️ وضع السائق", profileName: "AYOUB LAMOIDEN", profileSub: "⭐ 5.0 • زبون VIP • أكادير" } : { city: "🚗 City Rides - Agadir", history: "📜 Order History", city2city: "🌍 City to City", courier: "📦 Couriers", saved: "🔖 Saved Places", freight: "🚛 Freight", notif: "🔔 Notifications", safety: "🛡️ Safety", settings: "⚙️ Settings", support: "💬 Support", driverMode: "👨‍✈️ Driver Mode", profileName: "AYOUB LAMOIDEN", profileSub: "⭐ 5.0 • VIP Client • Agadir" };
 
   if (done) return (
     <div style={{ minHeight: "100vh", background: BG, display: "flex", alignItems: "center", justifyContent: "center", padding: 20, fontFamily: "system-ui" }}>
@@ -108,6 +127,28 @@ export default function App() {
     <div style={{ fontFamily: "system-ui", background: BG, color: "#111", direction: lang === "AR" ? "rtl" : "ltr", minHeight: "100vh" }}>
       <style>{ANIM}</style>
 
+      {/* INSTALL MODAL */}
+      {showInstall && (
+        <div style={{ position: "fixed", top: 0, left: 0, right: 0, bottom: 0, background: "rgba(0,0,0,0.7)", zIndex: 200, display: "flex", alignItems: "center", justifyContent: "center", padding: 20 }} onClick={() => setShowInstall(false)}>
+          <div className="pop" style={{ background: "white", maxWidth: 420, width: "100%", padding: 26, borderRadius: 24, color: "#111", direction: "ltr" }} onClick={e => e.stopPropagation()}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+              <h3 style={{ margin: 0 }}>{t.installTitle}</h3>
+              <button onClick={() => setShowInstall(false)} style={{ background: "#F0F0F0", border: 0, width: 32, height: 32, borderRadius: "50%", cursor: "pointer" }}>✕</button>
+            </div>
+            <p style={{ color: "#666", fontSize: 13 }}>{t.installSub}</p>
+            <div style={{ background: BG, color: "white", padding: 16, borderRadius: 16, display: "flex", gap: 12, alignItems: "center", marginBottom: 12 }}>
+              <div style={{ width: 52, height: 52, background: GOLD, borderRadius: 14, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 26, fontWeight: 900, color: "#111" }}>GO</div>
+              <div><b>GO TRANSFER</b><div style={{ fontSize: 12, color: "#AAA" }}>🇲🇦 Morocco • Gratuit • 1 MB</div><div style={{ fontSize: 11, color: GOLD }}>⭐ 5.0 • Sans App Store</div></div>
+            </div>
+            <div style={{ background: "#F9F9F7", padding: 16, borderRadius: 16, fontSize: 13, lineHeight: 1.8 }}>
+              <b>📱 iPhone (Safari):</b><br />1. ورك على <b>Partager ⬆️</b> لتحت<br />2. اختار <b>Add to Home Screen</b><br />3. ورك <b>Add</b><br /><br />
+              <b>📱 Android (Chrome):</b><br />1. ورك على <b>⋮ 3 نقاط</b> لفوق<br />2. اختار <b>Add to Home Screen / Install App</b><br />3. ورك <b>Install</b>
+            </div>
+            <button onClick={() => setShowInstall(false)} style={{ width: "100%", marginTop: 14, background: BG, color: "white", padding: 14, border: 0, borderRadius: 14, fontWeight: 900, cursor: "pointer" }}>Fermer - J'ai compris ✅</button>
+          </div>
+        </div>
+      )}
+
       <div style={{ background: BG, padding: "12px 16px", position: "sticky", top: 0, zIndex: 50, borderBottom: "1px solid rgba(255,255,255,0.1)" }}>
         <div style={{ maxWidth: 1180, margin: "0 auto", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
           <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
@@ -115,7 +156,10 @@ export default function App() {
             <div style={{ color: "white", fontSize: 22, fontWeight: 900 }}>GO<span style={{ color: GOLD }}>TRANSFER</span></div>
             <span style={{ fontSize: 10, background: mode === "driver" ? GOLD : "white", color: "#111", padding: "4px 8px", borderRadius: 20, fontWeight: 900 }}>{mode === "driver" ? "👨‍✈️ DRIVER" : "🧑‍💼 CLIENT"}</span>
           </div>
-          <a href={waLink} target="_blank" rel="noreferrer" style={{ background: "#25D366", color: "white", padding: "10px 14px", borderRadius: 30, textDecoration: "none", fontWeight: 900, fontSize: 13 }}>💬 +212 695 205 007</a>
+          <div style={{ display: "flex", gap: 8 }}>
+            <button onClick={handleInstallClick} style={{ background: GOLD, color: "#111", padding: "10px 14px", borderRadius: 30, border: 0, fontWeight: 900, fontSize: 13, cursor: "pointer" }}>{t.installBtn}</button>
+            <a href={waLink} target="_blank" rel="noreferrer" style={{ background: "#25D366", color: "white", padding: "10px 14px", borderRadius: 30, textDecoration: "none", fontWeight: 900, fontSize: 13 }}>💬 +212 695 205 007</a>
+          </div>
         </div>
       </div>
 
@@ -130,6 +174,7 @@ export default function App() {
               <div style={{ width: 52, height: 52, background: "linear-gradient(135deg,#FFCC33,#FF6B6B)", borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 24 }}>👤</div>
               <div><b>{menuLabel.profileName}</b><div style={{ fontSize: 12, color: "#AAA" }}>{menuLabel.profileSub}</div><div style={{ fontSize: 11, color: GOLD, fontWeight: 800 }}>● {mode === "driver" ? "DRIVER MODE" : "CLIENT MODE"}</div></div>
             </div>
+            <button onClick={() => { setMenuOpen(false); handleInstallClick(); }} style={{ width: "100%", padding: 14, borderRadius: 14, border: "1px solid " + GOLD, background: GOLD, color: "#111", fontWeight: 900, cursor: "pointer", marginBottom: 16 }}>📲 {t.installBtn} - Sans Store</button>
             <div style={{ fontSize: 11, fontWeight: 800, letterSpacing: 1, color: "#888", marginBottom: 6 }}>🌍 LANGUE / LANGUAGE</div>
             <div style={{ display: "flex", gap: 8, marginBottom: 16 }}>
               {["FR", "EN", "AR"].map(l => (
@@ -157,7 +202,7 @@ export default function App() {
                 <a href="https://facebook.com" target="_blank" rel="noreferrer" style={{ width: 38, height: 38, background: "#1877F2", borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", textDecoration: "none", fontSize: 16, color: "white" }}>f</a>
                 <a href="https://instagram.com" target="_blank" rel="noreferrer" style={{ width: 38, height: 38, background: "linear-gradient(45deg,#F58529,#DD2A7B)", borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", textDecoration: "none", fontSize: 16 }}>📸</a>
               </div>
-              <span style={{ fontSize: 10, color: "#666" }}>v2.0 • 🇲🇦</span>
+              <span style={{ fontSize: 10, color: "#666" }}>v2.1 • 🇲🇦</span>
             </div>
           </div>
         </div>
@@ -165,8 +210,8 @@ export default function App() {
 
       {page === "history" && (
         <div style={{ maxWidth: 800, margin: "20px auto", padding: "0 20px" }}>
-          <div style={{ background: "white", padding: 18, borderRadius: 20, marginBottom: 12 }}><b style={{ color: "#111" }}>Agadir Airport → Agadir</b><div style={{ color: "#888", fontSize: 13 }}>10 Dec 2026 • Dacia Logan • 150 MAD • ✅ Completed</div><div style={{ marginTop: 8 }}>⭐⭐⭐⭐⭐ Driver: Ayoub • <a href={waLink} target="_blank" rel="noreferrer" style={{ color: "#25D366", fontWeight: 800 }}>Rebook →</a></div></div>
-          <div style={{ background: "white", padding: 18, borderRadius: 20 }}><b style={{ color: "#111" }}>Agadir → Marrakech</b><div style={{ color: "#888", fontSize: 13 }}>08 Dec 2026 • Renault Trafic • 220 MAD • ✅ Completed</div><div style={{ marginTop: 8 }}>⭐⭐⭐⭐⭐ Driver: Youssef • <a href={waLink} target="_blank" rel="noreferrer" style={{ color: "#25D366", fontWeight: 800 }}>Rebook →</a></div></div>
+          <div style={{ background: "white", padding: 18, borderRadius: 20, marginBottom: 12 }}><b style={{ color: "#111" }}>Agadir Airport → Agadir</b><div style={{ color: "#888", fontSize: 13 }}>10 Dec 2026 • Dacia Logan • 150 MAD • ✅ Completed</div></div>
+          <div style={{ background: "white", padding: 18, borderRadius: 20 }}><b style={{ color: "#111" }}>Agadir → Marrakech</b><div style={{ color: "#888", fontSize: 13 }}>08 Dec 2026 • Renault Trafic • 220 MAD • ✅ Completed</div></div>
           <button onClick={() => setPage("home")} style={{ marginTop: 16, padding: "12px 18px", borderRadius: 12, border: 0, background: "white", color: BG, fontWeight: 800, cursor: "pointer" }}>← Back to Home</button>
         </div>
       )}
@@ -267,6 +312,8 @@ export default function App() {
                 <div style={{ display: "inline-block", background: "rgba(255,255,255,0.12)", padding: "9px 15px", borderRadius: 30, fontSize: 12, fontWeight: 800, border: "1px solid rgba(255,255,255,0.2)" }}>{t.badge}</div>
                 <h1 style={{ fontSize: 50, lineHeight: 1.02, margin: "18px 0 12px", fontWeight: 900 }}>{t.title1}<br /><span style={{ color: GOLD }}>{t.title2}</span><br />{t.title3}</h1>
                 <p style={{ color: "rgba(255,255,255,0.85)", fontSize: 17, lineHeight: 1.6, maxWidth: 440 }}>{t.sub}</p>
+                <button onClick={handleInstallClick} style={{ marginTop: 16, background: GOLD, color: "#111", border: 0, padding: "13px 20px", borderRadius: 30, fontWeight: 900, cursor: "pointer", fontSize: 14 }}>📲 {t.installBtn} - Sans App Store, Gratuit →</button>
+                <p style={{ fontSize: 12, color: "rgba(255,255,255,0.6)", marginTop: 8 }}>iPhone & Android • 10 secondes • B7al Yango</p>
                 <div style={{ marginTop: 20, maxWidth: 460, borderRadius: 20, overflow: "hidden", border: "2px solid rgba(255,255,255,0.2)", background: selected.bg, padding: 24, textAlign: "center" }}>
                   <div className="float" style={{ fontSize: 90 }}>{selected.emoji}</div>
                   <div style={{ background: "white", color: "#111", padding: "14px 16px", borderRadius: 14, marginTop: 16, textAlign: "left" }}>
