@@ -10,6 +10,7 @@ const GOLD = "#FF6B35";
 const TEAL = "#00C2A8";
 const GRAD = "linear-gradient(90deg,#FF6B35,#FFB627,#FFD88A,#00C2A8,#0A0F1E)";
 const GRAD_TEXT = "linear-gradient(90deg,#FF6B35,#FFB627,#00C2A8)";
+const LOGO = "/logo.jpg";
 
 const ANIM = `
 @keyframes sunsetSky {
@@ -65,7 +66,7 @@ export default function App() {
       <div style={{ position: "absolute", bottom: "22%", left: "8%", fontSize: 56 }}>🌴</div>
       <div style={{ position: "absolute", bottom: "22%", right: "8%", fontSize: 56 }}>🌴</div>
       <div className="logoUp" style={{ position: "relative", zIndex: 2, textAlign: "center", background: "rgba(255,248,236,0.95)", padding: 22, borderRadius: 36, boxShadow: "0 20px 50px rgba(0,0,0,0.25)" }}>
-        <img src="/logo.png" alt="GoTransfer" style={{ width: 170, height: 170, borderRadius: 28, objectFit: "cover" }} />
+        <img src={LOGO} alt="GoTransfer" style={{ width: 170, height: 170, borderRadius: 28, objectFit: "cover" }} />
         <div style={{ fontSize: 38, fontWeight: 900, background: GRAD_TEXT, WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent", marginTop: 8 }}>GoTransfer</div>
         <div style={{ display: "flex", gap: 4, justifyContent: "center", marginTop: 10 }}><div style={{ width: 28, height: 5, borderRadius: 10, background: "#FF6B35" }}></div><div style={{ width: 28, height: 5, borderRadius: 10, background: "#FFB627" }}></div><div style={{ width: 28, height: 5, borderRadius: 10, background: "#00C2A8" }}></div><div style={{ width: 28, height: 5, borderRadius: 10, background: "#0A0F1E" }}></div></div>
       </div>
@@ -75,7 +76,7 @@ export default function App() {
   if (done) return (
     <div style={{ minHeight: "100vh", background: BG, display: "flex", alignItems: "center", justifyContent: "center", padding: 20, color: DARK }}>
       <div style={{ background: CARD, padding: 28, borderRadius: 28, textAlign: "center", maxWidth: 420, width: "100%", boxShadow: "0 10px 30px rgba(255,107,53,0.15)" }}>
-        <img src="/logo.png" alt="GoTransfer" style={{ width: 110, height: 110, borderRadius: 28, objectFit: "cover", margin: "0 auto" }} />
+        <img src={LOGO} alt="GoTransfer" style={{ width: 110, height: 110, borderRadius: 28, objectFit: "cover", margin: "0 auto" }} />
         <div style={{ fontSize: 60 }}>✅</div><h2>Réservé! {name}</h2><p style={{ color: "#666" }}>{pickup} → {dropoff} • {price} MAD</p>
         <a href={waLink} target="_blank" rel="noreferrer" style={{ display: "block", background: "#25D366", color: "white", padding: 15, borderRadius: 16, textDecoration: "none", fontWeight: 900 }}>💬 Confirmer WhatsApp</a>
         <button onClick={() => setDone(false)} style={{ marginTop: 12, background: "none", border: 0, color: "#888", cursor: "pointer" }}>Réserver un autre →</button>
@@ -90,7 +91,7 @@ export default function App() {
         <div style={{ position: "fixed", inset: 0, background: "rgba(10,15,30,0.4)", zIndex: 100 }} onClick={() => setMenuOpen(false)}>
           <div style={{ width: 330, maxWidth: "88vw", height: "100%", background: "white", padding: 20, overflowY: "auto", display: "flex", flexDirection: "column" }} onClick={e => e.stopPropagation()}>
             <div style={{ display: "flex", alignItems: "center", gap: 12, paddingBottom: 16, borderBottom: "1px solid #F5E6D0" }}>
-              <img src="/logo.png" alt="logo" style={{ width: 52, height: 52, borderRadius: 16, objectFit: "cover" }} />
+              <img src={LOGO} alt="logo" style={{ width: 52, height: 52, borderRadius: 16, objectFit: "cover" }} />
               <div><div style={{ fontSize: 18, fontWeight: 800 }}>Ayoub</div><div style={{ fontSize: 13, color: GOLD }}>⭐⭐⭐⭐⭐ 5.0 (10)</div></div><span style={{ marginLeft: "auto", fontSize: 20, color: "#888" }}>›</span>
             </div>
             <div style={{ marginTop: 12, display: "flex", flexDirection: "column" }}>
@@ -108,7 +109,7 @@ export default function App() {
       </div>
       <div className="fadeIn" style={{ maxWidth: 520, margin: "0 auto", padding: "0 20px 20px" }}>
         <div style={{ textAlign: "center", marginBottom: 18 }}>
-          <img src="/logo.png" alt="GoTransfer" style={{ width: 140, height: 140, borderRadius: 32, objectFit: "cover", margin: "0 auto", display: "block", boxShadow: "0 12px 30px rgba(255,107,53,0.25)" }} />
+          <img src={LOGO} alt="GoTransfer" style={{ width: 140, height: 140, borderRadius: 32, objectFit: "cover", margin: "0 auto", display: "block", boxShadow: "0 12px 30px rgba(255,107,53,0.25)" }} />
           <div style={{ fontSize: 34, fontWeight: 900, background: GRAD_TEXT, WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent", marginTop: 10, lineHeight: 1 }}>GoTransfer</div>
           <div style={{ display: "flex", gap: 4, justifyContent: "center", marginTop: 10 }}><div style={{ width: 32, height: 5, borderRadius: 10, background: "#FF6B35" }}></div><div style={{ width: 32, height: 5, borderRadius: 10, background: "#FFB627" }}></div><div style={{ width: 32, height: 5, borderRadius: 10, background: "#00C2A8" }}></div><div style={{ width: 32, height: 5, borderRadius: 10, background: "#0A0F1E" }}></div></div>
         </div>
@@ -127,7 +128,7 @@ export default function App() {
           <h2 style={{ margin: "0 0 16px", fontSize: 26, color: DARK }}>Your Transfer</h2>
           <div style={{ background: "#FFFBF5", borderRadius: 16, padding: "16px 16px 16px 56px", position: "relative", marginBottom: 10, border: "1px solid #F5E6D0" }}>
             <div style={{ position: "absolute", left: 16, top: 18, fontSize: 26 }}>📍</div>
-            <div style={{ fontSize: 12, color: PINK, fontWeight: 800 }}>From:</div>
+            <div style={{ fontSize: 12, color: GOLD, fontWeight: 800 }}>From:</div>
             <select value={pickup} onChange={e => setPickup(e.target.value)} style={{ background: "transparent", border: 0, color: DARK, fontSize: 20, fontWeight: 800, outline: "none", width: "100%" }}>
               <option>Agadir Airport</option><option>Agadir</option><option>Taghazout</option><option>Tamraght</option><option>Aourir</option><option>Marrakech</option><option>Essaouira</option>
             </select>
@@ -148,7 +149,7 @@ export default function App() {
           </div>
           <div style={{ display: "flex", gap: 8, marginBottom: 14 }}>
             {["Standard", "Family", "VIP"].map(v => (
-              <button key={v} type="button" onClick={() => setVehicle(v)} style={{ flex: 1, padding: 11, borderRadius: 12, border: vehicle === v ? "2px solid " + PINK : "1px solid #F5E6D0", background: vehicle === v ? GRAD : "#FFFBF5", color: vehicle === v ? "white" : DARK, fontWeight: 800, cursor: "pointer", fontSize: 12 }}>{v}</button>
+              <button key={v} type="button" onClick={() => setVehicle(v)} style={{ flex: 1, padding: 11, borderRadius: 12, border: vehicle === v ? "2px solid " + GOLD : "1px solid #F5E6D0", background: vehicle === v ? GRAD : "#FFFBF5", color: vehicle === v ? "white" : DARK, fontWeight: 800, cursor: "pointer", fontSize: 12 }}>{v}</button>
             ))}
           </div>
           <input placeholder="👤 Nom complet" value={name} onChange={e => setName(e.target.value)} style={input} required />
