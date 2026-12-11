@@ -1,37 +1,38 @@
 import { useState, useEffect } from "react";
 import { supabase } from "./supabase";
+import { MapContainer, TileLayer, Marker, Popup, Polyline } from "react-leaflet";
+import "leaflet/dist/leaflet.css";
+import L from "leaflet";
+
+delete L.Icon.Default.prototype._getIconUrl;
+L.Icon.Default.mergeOptions({
+  iconRetinaUrl: "https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon-2x.png",
+  iconUrl: "https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png",
+  shadowUrl: "https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png",
+});
 
 const WHATSAPP = "212695205007";
 const RIB = "230 411 3615904211014000 95";
 const BG = "#0A0F1E";
-const GRAD = "linear-gradient(90deg,#FF8A3D,#2BB5A0)";
-const GRAD2 = "linear-gradient(90deg,#FF9A3D,#FFCC33)";
 const GOLD = "#FFD88A";
 const TEAL = "#2BB5A0";
+const GRAD = "linear-gradient(90deg,#FF8A3D,#FFCC33)";
 
-const PRICES = {
-  "Agadir Airport->Agadir": 219,
-  "Agadir Airport->Aourir": 249,
-  "Agadir Airport->Taghazout": 299,
-  "Agadir Airport->Tamraght": 299,
-  "Agadir Airport->Marrakech": 680,
-  "Agadir Airport->Essaouira": 480,
-  "Agadir->Marrakech": 680,
-  "Agadir->Essaouira": 480,
-  "Agadir->Casablanca": 1300,
-  "Agadir->Rabat": 1550,
-};
-
-const ROUTES = [
-  { from: "Agadir Airport", to: "Agadir", price: 219, time: "25 min" },
-  { from: "Agadir Airport", to: "Aourir", price: 249, time: "30 min" },
-  { from: "Agadir Airport", to: "Taghazout", price: 299, time: "35 min" },
-  { from: "Agadir Airport", to: "Tamraght", price: 299, time: "35 min" },
-  { from: "Agadir Airport", to: "Essaouira", price: 480, time: "2h 45" },
-  { from: "Agadir Airport", to: "Marrakech", price: 680, time: "3h 30" },
-];
+const ANIM = `
+@keyframes carRun {
+  0% { transform: translateX(-120vw); opacity: 1; }
+  40% { transform: translateX(0); opacity: 1; }
+  60% { transform: translateX(0); opacity: 1; }
+  100% { transform: translateX(120vw); opacity: 1; }
+}
+@keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+.carAnim { animation: carRun 2.8s ease-in-out forwards; }
+.fadeIn { animation: fadeIn 0.5s ease; }
+`;
 
 export default function App() {
+  const [splash, setSplash] = useState(true);
+  const [menuOpen, setMenuOpen] = useState(false);
   const [mode, setMode] = useState("client");
   const [pickup, setPickup] = useState("Agadir Airport");
   const [dropoff, setDropoff] = useState("Taghazout");
@@ -43,45 +44,66 @@ export default function App() {
   const [vehicle, setVehicle] = useState("Standard");
   const [payment, setPayment] = useState("Pay on Arrival");
   const [done, setDone] = useState(false);
-  const [loading, setLoading] = useState(false);
-  const [showInstall, setShowInstall] = useState(false);
-  const [deferredPrompt, setDeferredPrompt] = useState(null);
+  const [driverPos, setDriverPos] = useState([30.4278, -9.5981]);
+  const [clientPos] = useState([30.3250, -9.4850]);
 
+  // Splash 2.8s و من بعد كتبان الصفحة الرئيسية
   useEffect(() => {
-    const h = (e) => { e.preventDefault(); setDeferredPrompt(e); };
-    window.addEventListener("beforeinstallprompt", h);
-    return () => window.removeEventListener("beforeinstallprompt", h);
+    const t = setTimeout(() => setSplash(false), 2900);
+    return () => clearTimeout(t);
+  }, []);
+
+  // GPS ديال السائق - Live
+  useEffect(() => {
+    if (navigator.geolocation) {
+      const w = navigator.geolocation.watchPosition(p => setDriverPos([p.coords.latitude, p.coords.longitude]), null, { enableHighAccuracy: true });
+      return () => navigator.geolocation.clearWatch(w);
+    }
   }, []);
 
   function getPrice() {
-    const key = pickup + "->" + dropoff;
-    let base = PRICES[key] || 299;
-    if (vehicle === "Family") base = Math.round(base * 1.33);
-    if (vehicle === "VIP") base = Math.round(base * 1.67);
-    return base;
+    const map = { "Agadir Airport->Agadir": 219, "Agadir Airport->Aourir": 249, "Agadir Airport->Taghazout": 299, "Agadir Airport->Tamraght": 299, "Agadir Airport->Marrakech": 680, "Agadir Airport->Essaouira": 480 };
+    let b = map[pickup + "->" + dropoff] || 299;
+    if (vehicle === "Family") b = Math.round(b * 1.33);
+    if (vehicle === "VIP") b = Math.round(b * 1.67);
+    return b;
   }
   const price = getPrice();
   const deposit = Math.round(price * 0.15);
-
-  async function handleInstall() {
-    if (deferredPrompt) { deferredPrompt.prompt(); await deferredPrompt.userChoice; setShowInstall(false); }
-    else setShowInstall(true);
-  }
+  const input = { width: "100%", padding: "14px 16px", borderRadius: 14, border: "1px solid rgba(255,255,255,0.12)", background: "#1A2236", color: "white", margin: "6px 0 12px", fontSize: 15, boxSizing: "border-box", outline: "none" };
+  const waLink = "https://wa.me/" + WHATSAPP + "?text=" + encodeURIComponent(`Hello GoTransfer! ${pickup} -> ${dropoff} - ${price} MAD`);
 
   async function handleBook(e) {
-    e.preventDefault(); setLoading(true);
+    e.preventDefault();
     await supabase.from("customer_bookings").insert([{ pickup, dropoff, travel_date: date, travel_time: time, passengers: Number(passengers), name, phone, price, status: "Pending", driver: "Any Driver", payment_method: payment }]);
-    setLoading(false); setDone(true);
+    setDone(true);
   }
 
-  const input = { width: "100%", padding: "15px 16px", borderRadius: 14, border: "1px solid rgba(255,255,255,0.12)", background: "#1A2236", color: "white", margin: "6px 0 12px", fontSize: 15, boxSizing: "border-box", outline: "none" };
-  const waLink = "https://wa.me/" + WHATSAPP + "?text=" + encodeURIComponent(`Hello GoTransfer! From ${pickup} to ${dropoff} - ${price} MAD - Name: ${name}`);
+  // ===== 1. SPLASH - طوموبيل من اليسار لليمين =====
+  if (splash) return (
+    <div style={{ minHeight: "100vh", background: BG, display: "flex", alignItems: "center", justifyContent: "center", overflow: "hidden", fontFamily: "system-ui" }}>
+      <style>{ANIM}</style>
+      <div className="carAnim" style={{ display: "flex", alignItems: "center", gap: 12, whiteSpace: "nowrap" }}>
+        <div style={{ fontSize: 64 }}>🚗💨</div>
+        <div>
+          <div style={{ fontSize: 52, fontWeight: 900, color: GOLD, lineHeight: 1 }}>GoTransfer</div>
+          <div style={{ letterSpacing: 10, color: TEAL, fontSize: 16, textAlign: "center" }}>AGADIR</div>
+          {/* الثلاث شرط */}
+          <div style={{ display: "flex", gap: 4, justifyContent: "center", marginTop: 8 }}>
+            <div style={{ width: 32, height: 5, borderRadius: 10, background: "#FF8A3D" }}></div>
+            <div style={{ width: 32, height: 5, borderRadius: 10, background: "#FFCC33" }}></div>
+            <div style={{ width: 32, height: 5, borderRadius: 10, background: "#2BB5A0" }}></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
 
   if (done) return (
-    <div style={{ minHeight: "100vh", background: BG, display: "flex", alignItems: "center", justifyContent: "center", padding: 20, fontFamily: "system-ui", color: "white" }}>
-      <div style={{ background: "#131A2E", maxWidth: 420, width: "100%", padding: 28, borderRadius: 28, textAlign: "center" }}>
-        <div style={{ fontSize: 60 }}>✅</div><h2>Réservé! Merci {name}</h2><p style={{ color: "#AAA" }}>{pickup} → {dropoff}<br />{date} à {time} • {vehicle} • {price} MAD</p>
-        <a href={waLink} target="_blank" rel="noreferrer" style={{ display: "block", background: "#25D366", color: "white", padding: 15, borderRadius: 16, textDecoration: "none", fontWeight: 900, marginTop: 14 }}>💬 Confirmer sur WhatsApp</a>
+    <div style={{ minHeight: "100vh", background: BG, display: "flex", alignItems: "center", justifyContent: "center", padding: 20, color: "white", fontFamily: "system-ui" }}>
+      <div style={{ background: "#131A2E", padding: 28, borderRadius: 28, textAlign: "center", maxWidth: 420, width: "100%" }}>
+        <div style={{ fontSize: 60 }}>✅</div><h2>Réservé! {name}</h2><p style={{ color: "#AAA" }}>{pickup} → {dropoff} • {price} MAD</p>
+        <a href={waLink} target="_blank" rel="noreferrer" style={{ display: "block", background: "#25D366", color: "white", padding: 15, borderRadius: 16, textDecoration: "none", fontWeight: 900 }}>💬 Confirmer WhatsApp</a>
         <button onClick={() => setDone(false)} style={{ marginTop: 12, background: "none", border: 0, color: "#888", cursor: "pointer" }}>Réserver un autre →</button>
       </div>
     </div>
@@ -89,125 +111,99 @@ export default function App() {
 
   return (
     <div style={{ fontFamily: "system-ui", background: BG, color: "white", minHeight: "100vh" }}>
-      {/* INSTALL MODAL */}
-      {showInstall && (
-        <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.8)", zIndex: 200, display: "flex", alignItems: "center", justifyContent: "center", padding: 20 }} onClick={() => setShowInstall(false)}>
-          <div style={{ background: "white", color: "#111", maxWidth: 420, width: "100%", padding: 24, borderRadius: 24 }} onClick={e => e.stopPropagation()}>
-            <h3 style={{ margin: 0 }}>📲 Installer GoTransfer Agadir</h3><p style={{ color: "#666", fontSize: 13 }}>Sans App Store - Gratuit</p>
-            <div style={{ background: "#F9F9F7", padding: 16, borderRadius: 16, fontSize: 13, lineHeight: 1.8 }}><b>iPhone:</b> Partager ⬆️ → Add to Home Screen<br /><b>Android:</b> ⋮ → Add to Home Screen → Install</div>
-            <button onClick={() => setShowInstall(false)} style={{ width: "100%", marginTop: 14, background: BG, color: "white", padding: 14, border: 0, borderRadius: 14, fontWeight: 900, cursor: "pointer" }}>J'ai compris ✅</button>
+      <style>{ANIM}</style>
+
+      {/* ===== MENU - الثلاث خطوط ===== */}
+      {menuOpen && (
+        <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.6)", zIndex: 100 }} onClick={() => setMenuOpen(false)}>
+          <div style={{ width: 330, maxWidth: "88vw", height: "100%", background: "#111", padding: 20, overflowY: "auto", display: "flex", flexDirection: "column" }} onClick={e => e.stopPropagation()}>
+            <div style={{ display: "flex", alignItems: "center", gap: 12, paddingBottom: 16, borderBottom: "1px solid rgba(255,255,255,0.1)" }}>
+              <div style={{ width: 52, height: 52, background: "#333", borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 24 }}>😊</div>
+              <div><div style={{ fontSize: 18, fontWeight: 800 }}>Ayoub</div><div style={{ fontSize: 13, color: GOLD }}>⭐⭐⭐⭐⭐ 5.0 (10)</div></div>
+              <span style={{ marginLeft: "auto", fontSize: 20, color: "#888" }}>›</span>
+            </div>
+            <div style={{ marginTop: 12, display: "flex", flexDirection: "column" }}>
+              {[["🚗","City rides"],["🕐","Order history"],["📦","Couriers"],["🌍","City to City"],["🔖","Saved places"],["🚛","Freight"],["🔔","Notifications"],["🛡️","Safety"],["⚙️","Settings"],["💬","Support"]].map(([icon,label]) => (
+                <button key={label} onClick={() => setMenuOpen(false)} style={{ display: "flex", gap: 14, padding: "13px 8px", background: "transparent", border: 0, color: "white", fontSize: 17, cursor: "pointer" }}>{icon} {label}</button>
+              ))}
+            </div>
+            <div style={{ marginTop: "auto", paddingTop: 16 }}>
+              <button onClick={() => { setMode(mode === "client" ? "driver" : "client"); setMenuOpen(false); }} style={{ width: "100%", padding: 16, borderRadius: 16, border: 0, background: "#D4FF00", color: "#111", fontWeight: 900, fontSize: 18, cursor: "pointer" }}>{mode === "driver" ? "Client mode" : "Driver mode"}</button>
+              <div style={{ display: "flex", justifyContent: "space-around", marginTop: 20, fontSize: 28 }}><span>🎵</span><span>💬</span><span style={{ fontWeight: 900 }}>f</span><span>📸</span></div>
+            </div>
           </div>
         </div>
       )}
 
-      {/* HEADER - بحال التصويرة */}
+      {/* HEADER - فيه الثلاث خطوط */}
       <div style={{ padding: "14px 16px", position: "sticky", top: 0, background: BG, zIndex: 50, borderBottom: "1px solid rgba(255,255,255,0.08)" }}>
         <div style={{ maxWidth: 1100, margin: "0 auto", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
           <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-            <div style={{ width: 44, height: 44, borderRadius: "50%", background: GRAD, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 26, fontWeight: 900 }}>G</div>
-            <div><div style={{ fontSize: 20, fontWeight: 900, color: GOLD, lineHeight: 1 }}>GoTransfer</div><div style={{ fontSize: 10, letterSpacing: 5, color: TEAL }}>AGADIR</div></div>
+            {/* الثلاث خطوط ☰ */}
+            <button onClick={() => setMenuOpen(true)} style={{ width: 44, height: 44, background: "#1A2236", borderRadius: 14, border: "1px solid rgba(255,255,255,0.15)", color: "white", fontSize: 22, cursor: "pointer", lineHeight: 1 }}>☰</button>
+            <div style={{ width: 40, height: 40, borderRadius: "50%", background: GRAD, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 22, fontWeight: 900 }}>G</div>
+            <div><div style={{ fontSize: 18, fontWeight: 900, color: GOLD, lineHeight: 1 }}>GoTransfer</div><div style={{ fontSize: 9, letterSpacing: 4, color: TEAL }}>AGADIR</div></div>
           </div>
-          <div style={{ display: "flex", gap: 8 }}>
-            <button onClick={handleInstall} style={{ background: GOLD, color: "#111", padding: "9px 14px", borderRadius: 30, border: 0, fontWeight: 900, fontSize: 12, cursor: "pointer" }}>📲 Install App</button>
-            <button onClick={() => setMode(mode === "client" ? "driver" : "client")} style={{ background: mode === "driver" ? GOLD : "white", color: "#111", padding: "9px 14px", borderRadius: 30, border: 0, fontWeight: 900, fontSize: 12, cursor: "pointer" }}>{mode === "driver" ? "🧑‍💼 Client" : "👨‍✈️ Driver"}</button>
-          </div>
+          <div style={{ background: "#1A2236", padding: "8px 12px", borderRadius: 20, fontSize: 12, fontWeight: 800 }}>🟢 Online • {mode === "driver" ? "DRIVER" : "CLIENT"}</div>
         </div>
       </div>
 
-      {mode === "client" ? (
-        <div>
-          {/* HERO - بحال التصويرة 1 */}
-          <div style={{ textAlign: "center", padding: "24px 20px 10px" }}>
-            <div style={{ fontSize: 64, lineHeight: 1 }}>🌴<span style={{ fontSize: 30 }}>✈️</span></div>
-            <h1 style={{ fontSize: 42, margin: "6px 0 0", color: GOLD, fontWeight: 900 }}>GoTransfer</h1>
-            <div style={{ letterSpacing: 8, color: TEAL, fontSize: 13, marginBottom: 12 }}>AGADIR</div>
-            <h2 style={{ fontSize: 28, margin: 0, lineHeight: 1.2 }}>Book Your Ride Now<br /><span style={{ color: TEAL }}>Agadir | 24/7 • Private • Reliable</span></h2>
-            <p style={{ color: "#AAA", fontSize: 13 }}>Tap WhatsApp to book instantly</p>
+      {/* ===== الصفحة الرئيسية - فيها الخريطة ===== */}
+      <div className="fadeIn" style={{ maxWidth: 1100, margin: "0 auto", padding: "16px 16px 20px", display: "flex", gap: 16, flexWrap: "wrap", alignItems: "flex-start" }}>
+        <div style={{ flex: 1, minWidth: 320 }}>
+          <h2 style={{ margin: "0 0 10px", fontSize: 24 }}>📍 Live Map - Where is your driver?</h2>
+          {/* الخريطة */}
+          <div style={{ height: 360, borderRadius: 22, overflow: "hidden", border: "2px solid rgba(255,255,255,0.1)" }}>
+            <MapContainer center={[30.4278, -9.5981]} zoom={12} style={{ height: "100%", width: "100%" }}>
+              <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
+              <Marker position={driverPos}><Popup>🚗 السائق Ayoub - واصل في 8 دقائق</Popup></Marker>
+              <Marker position={clientPos}><Popup>📍 انت هنا - Agadir Airport</Popup></Marker>
+              <Polyline positions={[driverPos, clientPos]} color="#2BB5A0" weight={4} />
+            </MapContainer>
           </div>
+          <div style={{ display: "flex", gap: 8, marginTop: 12 }}>
+            <div style={{ flex: 1, background: "#131A2E", padding: 14, borderRadius: 16, textAlign: "center" }}><div style={{ fontSize: 12, color: "#AAA" }}>🚗 Driver</div><b>Ayoub • 8 min</b></div>
+            <div style={{ flex: 1, background: "#131A2E", padding: 14, borderRadius: 16, textAlign: "center" }}><div style={{ fontSize: 12, color: "#AAA" }}>📍 Distance</div><b>12.4 km</b></div>
+            <div style={{ flex: 1, background: "#131A2E", padding: 14, borderRadius: 16, textAlign: "center" }}><div style={{ fontSize: 12, color: "#AAA" }}>⭐ Rating</div><b>4.98 ⭐</b></div>
+          </div>
+          {/* الثلاث شرط */}
+          <div style={{ display: "flex", gap: 4, justifyContent: "center", marginTop: 14 }}>
+            <div style={{ width: 55, height: 6, borderRadius: 10, background: "#FF8A3D" }}></div>
+            <div style={{ width: 55, height: 6, borderRadius: 10, background: "#FFCC33" }}></div>
+            <div style={{ width: 55, height: 6, borderRadius: 10, background: "#2BB5A0" }}></div>
+          </div>
+        </div>
 
-          <div style={{ maxWidth: 520, margin: "0 auto", padding: "0 20px 20px" }}>
-            {/* BOOKING CARD - بحال التصويرة 3 */}
-            <form onSubmit={handleBook} style={{ background: "#131A2E", borderRadius: 28, padding: 22, border: "1px solid rgba(255,255,255,0.08)" }}>
-              <h3 style={{ margin: "0 0 14px", fontSize: 22 }}>Your Transfer</h3>
-              <label style={{ fontSize: 12, color: GOLD }}>📍 From:</label>
-              <select value={pickup} onChange={e => setPickup(e.target.value)} style={input}>
-                <option>Agadir Airport</option><option>Agadir</option><option>Taghazout</option><option>Tamraght</option><option>Aourir</option><option>Essaouira</option><option>Marrakech</option>
-              </select>
-              <label style={{ fontSize: 12, color: GOLD }}>📍 To:</label>
-              <select value={dropoff} onChange={e => setDropoff(e.target.value)} style={input}>
-                <option>Agadir</option><option>Aourir</option><option>Taghazout</option><option>Tamraght</option><option>Essaouira</option><option>Marrakech</option><option>Casablanca</option><option>Rabat</option>
-              </select>
-              <div style={{ display: "flex", gap: 8 }}>
-                <input type="date" value={date} onChange={e => setDate(e.target.value)} style={{ ...input, flex: 1 }} />
-                <input type="time" value={time} onChange={e => setTime(e.target.value)} style={{ ...input, flex: 1 }} />
-                <select value={passengers} onChange={e => setPassengers(e.target.value)} style={{ ...input, flex: 1 }}><option value={1}>1 Pax</option><option value={2}>2 Pax</option><option value={3}>3 Pax</option><option value={4}>4 Pax</option><option value={8}>8 Pax</option></select>
-              </div>
-
-              <div style={{ display: "flex", gap: 8, marginBottom: 12 }}>
-                {["Standard", "Family", "VIP"].map(v => (
-                  <button key={v} type="button" onClick={() => setVehicle(v)} style={{ flex: 1, padding: "12px 6px", borderRadius: 14, border: vehicle === v ? "2px solid " + GOLD : "1px solid rgba(255,255,255,0.12)", background: vehicle === v ? GRAD : "#1A2236", color: "white", fontWeight: 800, cursor: "pointer", fontSize: 12 }}>{v === "Standard" ? "🚗 Standard" : v === "Family" ? "🚐 Family" : "👑 VIP"}</button>
-                ))}
-              </div>
-
-              <input placeholder="👤 Nom complet" value={name} onChange={e => setName(e.target.value)} style={input} required />
-              <input placeholder="📱 WhatsApp +212..." value={phone} onChange={e => setPhone(e.target.value)} style={input} required />
-
-              <div style={{ display: "flex", gap: 8, marginBottom: 14 }}>
-                <button type="button" onClick={() => setPayment("Pay on Arrival")} style={{ flex: 1, padding: 12, borderRadius: 12, border: payment === "Pay on Arrival" ? "2px solid " + TEAL : "1px solid rgba(255,255,255,0.12)", background: payment === "Pay on Arrival" ? "#1A3A35" : "#1A2236", color: "white", fontWeight: 800, cursor: "pointer", fontSize: 12 }}>💵 Pay on Arrival</button>
-                <button type="button" onClick={() => setPayment("Virement 15%")} style={{ flex: 1, padding: 12, borderRadius: 12, border: payment === "Virement 15%" ? "2px solid " + GOLD : "1px solid rgba(255,255,255,0.12)", background: payment === "Virement 15%" ? "#3A2E1A" : "#1A2236", color: "white", fontWeight: 800, cursor: "pointer", fontSize: 12 }}>🏦 Virement 15% - {deposit} MAD</button>
-              </div>
-
-              <div style={{ background: "#0A0F1E", padding: 18, borderRadius: 18, textAlign: "center" }}>
-                <div style={{ color: GOLD, fontSize: 12 }}>Ride Price</div>
-                <div style={{ fontSize: 48, fontWeight: 900, background: GRAD, WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent" }}>{price} MAD</div>
-                <div style={{ color: "#AAA", fontSize: 12 }}>Private {vehicle} • Approx. 35 min • Free cancellation</div>
-                {payment === "Virement 15%" && <div style={{ marginTop: 8, fontSize: 12, background: "#FFF8E1", color: "#111", padding: 10, borderRadius: 12 }}>RIB: {RIB}<br />Pay {deposit} MAD now, rest on arrival</div>}
-              </div>
-
-              <button style={{ width: "100%", marginTop: 14, background: GRAD, color: "white", padding: 16, border: 0, borderRadius: 16, fontWeight: 900, fontSize: 18, cursor: "pointer" }} disabled={loading}>{loading ? "..." : "Book Now →"}</button>
-              <div style={{ textAlign: "center", fontSize: 11, color: "#888", marginTop: 8 }}>Secure payment • 24/7 support</div>
-            </form>
-
-            {/* POPULAR ROUTES */}
-            <h3 style={{ margin: "22px 0 10px" }}>🔥 Popular Routes - Prix Fixe</h3>
-            {ROUTES.map(r => (
-              <div key={r.from + r.to} style={{ background: "#131A2E", padding: 14, borderRadius: 16, marginBottom: 8, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                <div><b>{r.from} → {r.to}</b><div style={{ fontSize: 12, color: "#888" }}>⏱️ {r.time} • Prix Fixe</div></div>
-                <div style={{ textAlign: "right" }}><b style={{ color: GOLD }}>{r.price} MAD</b><br /><button onClick={() => { setPickup(r.from); setDropoff(r.to); window.scrollTo({ top: 0, behavior: "smooth" }); }} style={{ marginTop: 4, padding: "7px 12px", borderRadius: 10, border: 0, background: GRAD, color: "white", fontWeight: 800, cursor: "pointer", fontSize: 12 }}>Book →</button></div>
-              </div>
+        {/* الحجز */}
+        <form onSubmit={handleBook} style={{ background: "#131A2E", borderRadius: 28, padding: 22, width: "100%", maxWidth: 460, flex: 1 }}>
+          <h3 style={{ margin: "0 0 12px" }}>Your Transfer</h3>
+          <label style={{ fontSize: 12, color: GOLD }}>📍 From:</label>
+          <select value={pickup} onChange={e => setPickup(e.target.value)} style={input}><option>Agadir Airport</option><option>Agadir</option><option>Taghazout</option><option>Tamraght</option><option>Aourir</option></select>
+          <label style={{ fontSize: 12, color: GOLD }}>📍 To:</label>
+          <select value={dropoff} onChange={e => setDropoff(e.target.value)} style={input}><option>Taghazout</option><option>Tamraght</option><option>Aourir</option><option>Agadir</option><option>Marrakech</option><option>Essaouira</option></select>
+          <div style={{ display: "flex", gap: 8 }}>
+            <input type="date" value={date} onChange={e => setDate(e.target.value)} style={{ ...input, flex: 1 }} />
+            <input type="time" value={time} onChange={e => setTime(e.target.value)} style={{ ...input, flex: 1 }} />
+          </div>
+          <div style={{ display: "flex", gap: 8, marginBottom: 12 }}>
+            {["Standard", "Family", "VIP"].map(v => (
+              <button key={v} type="button" onClick={() => setVehicle(v)} style={{ flex: 1, padding: 12, borderRadius: 14, border: vehicle === v ? "2px solid " + GOLD : "1px solid rgba(255,255,255,0.12)", background: vehicle === v ? GRAD : "#1A2236", color: "white", fontWeight: 800, cursor: "pointer", fontSize: 12 }}>{v}</button>
             ))}
           </div>
-        </div>
-      ) : (
-        /* DRIVER APP - بحال التصويرة 2 */
-        <div style={{ maxWidth: 520, margin: "0 auto", padding: "20px" }}>
-          <h2 style={{ textAlign: "center", color: GOLD, fontSize: 28, margin: "6px 0" }}>GoTransfer<br />DRIVER APP</h2>
-          <div style={{ background: GRAD, padding: 20, borderRadius: 20, textAlign: "center", color: "#111" }}>
-            <div style={{ fontSize: 13, fontWeight: 800 }}>TODAY'S EARNINGS</div>
-            <div style={{ fontSize: 36, fontWeight: 900 }}>$87 • 870 MAD</div>
-            <div style={{ fontSize: 12 }}>4 Rides • 42km • 3h 12m</div>
+          <input placeholder="👤 Nom" value={name} onChange={e => setName(e.target.value)} style={input} required />
+          <input placeholder="📱 WhatsApp" value={phone} onChange={e => setPhone(e.target.value)} style={input} required />
+          <div style={{ display: "flex", gap: 8, marginBottom: 12 }}>
+            <button type="button" onClick={() => setPayment("Pay on Arrival")} style={{ flex: 1, padding: 12, borderRadius: 12, border: payment === "Pay on Arrival" ? "2px solid " + TEAL : "1px solid rgba(255,255,255,0.12)", background: payment === "Pay on Arrival" ? "#1A3A35" : "#1A2236", color: "white", fontWeight: 800, cursor: "pointer", fontSize: 12 }}>💵 Pay on Arrival</button>
+            <button type="button" onClick={() => setPayment("Virement 15%")} style={{ flex: 1, padding: 12, borderRadius: 12, border: payment === "Virement 15%" ? "2px solid " + GOLD : "1px solid rgba(255,255,255,0.12)", background: payment === "Virement 15%" ? "#3A2E1A" : "#1A2236", color: "white", fontWeight: 800, cursor: "pointer", fontSize: 12 }}>🏦 Virement 15% - {deposit} MAD</button>
           </div>
-          <div style={{ background: "#131A2E", padding: 18, borderRadius: 20, marginTop: 14 }}>
-            <div style={{ color: GOLD, fontWeight: 800, fontSize: 13, textAlign: "center" }}>NEW BOOKING REQUEST</div>
-            <div style={{ background: "#0A0F1E", padding: 14, borderRadius: 14, marginTop: 10, display: "flex", gap: 10, alignItems: "center" }}>
-              <span style={{ fontSize: 26 }}>📍</span>
-              <div><b>Airport Agadir → Hotel Royal Agadir</b><div style={{ fontSize: 12, color: "#AAA" }}>12.4 km • ~18 min • Cash • Now</div></div>
-              <b style={{ marginLeft: "auto", background: TEAL, color: "white", padding: "6px 10px", borderRadius: 20, fontSize: 12 }}>+219 MAD</b>
-            </div>
-            <div style={{ display: "flex", gap: 10, marginTop: 12 }}>
-              <button style={{ flex: 1, background: GOLD, color: "#111", padding: 14, border: 0, borderRadius: 12, fontWeight: 900, cursor: "pointer" }}>ACCEPT</button>
-              <button style={{ flex: 1, background: "transparent", color: "white", padding: 14, border: "1px solid " + TEAL, borderRadius: 12, fontWeight: 900, cursor: "pointer" }}>DECLINE</button>
-            </div>
+          <div style={{ background: BG, padding: 16, borderRadius: 18, textAlign: "center" }}>
+            <div style={{ color: GOLD, fontSize: 12 }}>Ride Price</div>
+            <div style={{ fontSize: 44, fontWeight: 900 }}>{price} MAD</div>
+            {payment === "Virement 15%" && <div style={{ fontSize: 12, background: "#FFF8E1", color: "#111", padding: 8, borderRadius: 10, marginTop: 8 }}>RIB: {RIB} - Pay {deposit} MAD</div>}
           </div>
-          <div style={{ display: "flex", justifyContent: "space-around", textAlign: "center", marginTop: 20, fontSize: 13 }}>
-            <div>💰<br /><b>Earn Money</b><br />870 MAD today</div>
-            <div>🚗<br /><b>Rides Completed</b><br />4 rides</div>
-            <div>⭐<br /><b>Rating</b><br />4.98 ⭐</div>
-          </div>
-          <p style={{ textAlign: "center", color: GOLD, marginTop: 16 }}>Drive. Earn. Go Further.</p>
-          <button onClick={() => setMode("client")} style={{ width: "100%", padding: 14, borderRadius: 14, border: 0, background: "white", color: "#111", fontWeight: 900, cursor: "pointer" }}>← Back to Client App</button>
-        </div>
-      )}
+          <button style={{ width: "100%", marginTop: 14, background: GRAD, color: "white", padding: 16, border: 0, borderRadius: 16, fontWeight: 900, fontSize: 18, cursor: "pointer" }}>Book Now →</button>
+        </form>
+      </div>
 
       <a href={waLink} target="_blank" rel="noreferrer" style={{ position: "fixed", bottom: 20, right: 20, width: 62, height: 62, background: "#25D366", borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 30, textDecoration: "none", zIndex: 99 }}>💬</a>
     </div>
