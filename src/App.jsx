@@ -10,7 +10,27 @@ const GOLD = "#FF6B35";
 const TEAL = "#00C2A8";
 const GRAD = "linear-gradient(90deg,#FF6B35,#FFB627,#FFD88A,#00C2A8,#0A0F1E)";
 const GRAD_TEXT = "linear-gradient(90deg,#FF6B35,#FFB627,#00C2A8)";
-const LOGO = "/logo.jpg";
+
+// اللوغو G مرسوم بالكود - كيبان ديما
+function Logo({ size = 140 }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 200 200" style={{ display: "block", margin: "0 auto", background: "#FFF8EC", borderRadius: 32 }}>
+      <defs>
+        <linearGradient id="gGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stopColor="#FF6B35" />
+          <stop offset="35%" stopColor="#FFB627" />
+          <stop offset="60%" stopColor="#00C2A8" />
+          <stop offset="100%" stopColor="#0A0F1E" />
+        </linearGradient>
+      </defs>
+      <path d="M 150 55 A 72 72 0 1 0 152 145 L 152 102 L 108 102" fill="none" stroke="url(#gGrad)" strokeWidth="16" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M 150 55 A 72 72 0 1 0 152 145 L 152 102 L 108 102" fill="none" stroke="#FF6B35" strokeWidth="2" strokeLinecap="round" opacity="0.3" />
+      <circle cx="152" cy="102" r="16" fill="#00C2A8" />
+      <circle cx="152" cy="102" r="7" fill="white" />
+      <circle cx="152" cy="102" r="3" fill="#0A0F1E" />
+    </svg>
+  );
+}
 
 const ANIM = `
 @keyframes sunsetSky {
@@ -66,7 +86,7 @@ export default function App() {
       <div style={{ position: "absolute", bottom: "22%", left: "8%", fontSize: 56 }}>🌴</div>
       <div style={{ position: "absolute", bottom: "22%", right: "8%", fontSize: 56 }}>🌴</div>
       <div className="logoUp" style={{ position: "relative", zIndex: 2, textAlign: "center", background: "rgba(255,248,236,0.95)", padding: 22, borderRadius: 36, boxShadow: "0 20px 50px rgba(0,0,0,0.25)" }}>
-        <img src={LOGO} alt="GoTransfer" style={{ width: 170, height: 170, borderRadius: 28, objectFit: "cover" }} />
+        <Logo size={170} />
         <div style={{ fontSize: 38, fontWeight: 900, background: GRAD_TEXT, WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent", marginTop: 8 }}>GoTransfer</div>
         <div style={{ display: "flex", gap: 4, justifyContent: "center", marginTop: 10 }}><div style={{ width: 28, height: 5, borderRadius: 10, background: "#FF6B35" }}></div><div style={{ width: 28, height: 5, borderRadius: 10, background: "#FFB627" }}></div><div style={{ width: 28, height: 5, borderRadius: 10, background: "#00C2A8" }}></div><div style={{ width: 28, height: 5, borderRadius: 10, background: "#0A0F1E" }}></div></div>
       </div>
@@ -76,7 +96,7 @@ export default function App() {
   if (done) return (
     <div style={{ minHeight: "100vh", background: BG, display: "flex", alignItems: "center", justifyContent: "center", padding: 20, color: DARK }}>
       <div style={{ background: CARD, padding: 28, borderRadius: 28, textAlign: "center", maxWidth: 420, width: "100%", boxShadow: "0 10px 30px rgba(255,107,53,0.15)" }}>
-        <img src={LOGO} alt="GoTransfer" style={{ width: 110, height: 110, borderRadius: 28, objectFit: "cover", margin: "0 auto" }} />
+        <Logo size={110} />
         <div style={{ fontSize: 60 }}>✅</div><h2>Réservé! {name}</h2><p style={{ color: "#666" }}>{pickup} → {dropoff} • {price} MAD</p>
         <a href={waLink} target="_blank" rel="noreferrer" style={{ display: "block", background: "#25D366", color: "white", padding: 15, borderRadius: 16, textDecoration: "none", fontWeight: 900 }}>💬 Confirmer WhatsApp</a>
         <button onClick={() => setDone(false)} style={{ marginTop: 12, background: "none", border: 0, color: "#888", cursor: "pointer" }}>Réserver un autre →</button>
@@ -91,7 +111,7 @@ export default function App() {
         <div style={{ position: "fixed", inset: 0, background: "rgba(10,15,30,0.4)", zIndex: 100 }} onClick={() => setMenuOpen(false)}>
           <div style={{ width: 330, maxWidth: "88vw", height: "100%", background: "white", padding: 20, overflowY: "auto", display: "flex", flexDirection: "column" }} onClick={e => e.stopPropagation()}>
             <div style={{ display: "flex", alignItems: "center", gap: 12, paddingBottom: 16, borderBottom: "1px solid #F5E6D0" }}>
-              <img src={LOGO} alt="logo" style={{ width: 52, height: 52, borderRadius: 16, objectFit: "cover" }} />
+              <Logo size={52} />
               <div><div style={{ fontSize: 18, fontWeight: 800 }}>Ayoub</div><div style={{ fontSize: 13, color: GOLD }}>⭐⭐⭐⭐⭐ 5.0 (10)</div></div><span style={{ marginLeft: "auto", fontSize: 20, color: "#888" }}>›</span>
             </div>
             <div style={{ marginTop: 12, display: "flex", flexDirection: "column" }}>
@@ -109,7 +129,7 @@ export default function App() {
       </div>
       <div className="fadeIn" style={{ maxWidth: 520, margin: "0 auto", padding: "0 20px 20px" }}>
         <div style={{ textAlign: "center", marginBottom: 18 }}>
-          <img src={LOGO} alt="GoTransfer" style={{ width: 140, height: 140, borderRadius: 32, objectFit: "cover", margin: "0 auto", display: "block", boxShadow: "0 12px 30px rgba(255,107,53,0.25)" }} />
+          <Logo size={140} />
           <div style={{ fontSize: 34, fontWeight: 900, background: GRAD_TEXT, WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent", marginTop: 10, lineHeight: 1 }}>GoTransfer</div>
           <div style={{ display: "flex", gap: 4, justifyContent: "center", marginTop: 10 }}><div style={{ width: 32, height: 5, borderRadius: 10, background: "#FF6B35" }}></div><div style={{ width: 32, height: 5, borderRadius: 10, background: "#FFB627" }}></div><div style={{ width: 32, height: 5, borderRadius: 10, background: "#00C2A8" }}></div><div style={{ width: 32, height: 5, borderRadius: 10, background: "#0A0F1E" }}></div></div>
         </div>
