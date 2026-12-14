@@ -1,45 +1,68 @@
-import { useEffect, useState } from "react";
-import { supabase } from "./supabaseClient";
-
-export default function Admin() {
-  const [bookings, setBookings] = useState([]);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    loadBookings();
-  }, []);
-
-  async function loadBookings() {
-    const { data, error } = await supabase
-      .from("customer_bookings")
-      .select("*")
-      .order("created_at", { ascending: false });
-
-    if (!error) setBookings(data || []);
-    setLoading(false);
+import { useState, useEffect, useRef } from "react";
+import { supabase } from "./supabase";
+import L from "leaflet";
+import "leaflet/dist/leaflet.css";
+import Admin from "./Admin";
+const DARK = "#0A0F1E"; const GOLD = "#D4AF37"; const TEAL = "#D4AF37"; const TEXT_DARK = "#0A0F1E"; const GRAD = "linear-gradient(90deg,#0A0F1E,#D4AF37,#FFB627,#FFD88A,#D4AF37)"; const BG = "#FFFBF2"; const CREAM = "#FFF4E6";
+const HEADER_BG = "/agadir-sunset.jpg";
+const SUNSET = { backgroundImage: `linear-gradient(180deg, rgba(10,15,30,0.58) 0%, rgba(10,15,30,0.22) 45%, rgba(10,15,30,0.68) 100%), url(${HEADER_BG})`, backgroundSize: "cover", backgroundPosition: "center 62%", backgroundRepeat: "no-repeat" };
+const GLASS = { background: "rgba(255,255,255,0.18)", backdropFilter: "blur(8px)", border: "1px solid rgba(255,255,255,0.25)" };
+const CARD = { background: "white", borderRadius: 22, padding: 16, boxShadow: "0 10px 30px rgba(10,15,30,0.08)", border: "1px solid #F3EAD9" };
+const COUNTRIES = [
+  { flag: '🇲🇦', code: '+212', name: 'Maroc' },
+  { flag: '🇫🇷', code: '+33', name: 'France' },
+  { flag: '🇪🇸', code: '+34', name: 'Espagne' },
+  { flag: '🇧🇪', code: '+32', name: 'Belgique' },
+  { flag: '🇳🇱', code: '+31', name: 'Hollande' },
+  { flag: '🇩🇪', code: '+49', name: 'Allemagne' },
+  { flag: '🇬🇧', code: '+44', name: 'Angleterre' },
+];
+const CARS_LIST = ["Renault Trafic Tourisme", "Dacia Logan", "Dacia Duster", "【entity-Mercedes¦canonical_name=Mercedes】 Vito", "Dacia Sandero", "Renault Clio", "【entity-Hyundai¦canonical_name=Hyundai】 i10"];
+const DESTINATIONS = ["Agadir","Marrakech","Casablanca","Essaouira","Aéroport Agadir","Taghazout","Tamraght","Aourir","Taroudant","Imsouane","Tiznit","Ouarzazate","Agadir Centre","Ait Melloul","Inezgane","Crocoparc","Paradise Valley","Legzira / Mirleft","Tafraout","Sidi Ifni","Rabat","Fès","Merzouga","Tanger"];
+const COORDS = { "Agadir": [30.4278,-9.5981], "Marrakech": [31.6258,-8.0082], "Casablanca": [33.5731,-7.5898], "Essaouira": [31.5085,-9.7595], "Aéroport Agadir": [30.325,-9.4131], "Taghazout": [30.543,-9.708], "Tamraght": [30.518,-9.684], "Aourir": [30.499,-9.649], "Taroudant": [30.47,-8.877], "Imsouane": [30.84,-9.82], "Tiznit": [29.698,-9.731], "Ouarzazate": [30.9335,-6.937], "Agadir Centre": [30.42,-9.60], "Ait Melloul": [30.334,-9.497], "Inezgane": [30.356,-9.534], "Crocoparc": [30.36,-9.52], "Paradise Valley": [30.589,-9.529], "Legzira / Mirleft": [29.578,-10.033], "Tafraout": [29.722,-8.97], "Sidi Ifni": [29.379,-10.173], "Rabat": [33.9716,-6.8498], "Fès": [34.0181,-5.0078], "Merzouga": [31.0997,-3.944], "Tanger": [35.7595,-5.834] };
+function getPrice(pickup, dropoff){
+  const isAirport = pickup==="Aéroport Agadir" || dropoff==="Aéroport Agadir";
+  const other = pickup==="Aéroport Agadir" ? dropoff : pickup;
+  if(isAirport){
+    if(other==="Agadir" || other==="Agadir Centre") return 190;
+    if(other==="Tamraght" || other==="Taghazout" || other==="Aourir") return 299;
+    if(other==="Ait Melloul" || other==="Inezgane") return 150;
+    if(other==="Crocoparc") return 250;
+    if(other==="Imsouane" || other==="Paradise Valley") return 450;
+    if(other==="Tiznit") return 500;
+    if(other==="Taroudant") return 600;
+    if(other==="Legzira / Mirleft") return 800;
+    if(other==="Tafraout") return 900;
+    if(other==="Sidi Ifni") return 950;
+    if(other==="Essaouira") return 1000;
+    if(other==="Marrakech") return 1400;
+    if(other==="Ouarzazate") return 1800;
+    if(other==="Casablanca") return 2500;
+    if(other==="Rabat") return 2900;
+    if(other==="Fès") return 3200;
+    if(other==="Merzouga") return 3500;
+    if(other==="Tanger") return 3800;
+    return 299;
   }
-
-  if (loading) return <p style={{ padding: 20 }}>Loading...</p>;
-
-  return (
-    <div style={{ padding: 20, fontFamily: "sans-serif", direction: "ltr" }}>
-      <h1>Admin Dashboard</h1>
-      <p>Total bookings: {bookings.length}</p>
-
-      {bookings.length === 0 && <p>No bookings yet.</p>}
-
-      {bookings.map((b) => (
-        <div key={b.id} style={{ border: "1px solid #ddd", borderRadius: 10, padding: 15, marginBottom: 15 }}>
-          <p><b>Name:</b> {b.full_name || b.name}</p>
-          <p><b>Phone:</b> {b.phone}</p>
-          <p><b>Service:</b> {b.service || b.package_name}</p>
-          <p><b>Date:</b> {b.date || b.booking_date}</p>
-          <p><b>Payment:</b> {b.payment_method}</p>
-          <p><b>RIB:</b> {b.rib || "—"}</p>
-          <p><b>Status:</b> {b.status}</p>
-          <p style={{ fontSize: 12, color: "#666" }}>{b.created_at}</p>
-        </div>
-      ))}
-    </div>
-  );
+  const key = [pickup,dropoff].sort().join("|");
+  const MAP = { "Agadir|Marrakech": 1400, "Agadir|Casablanca": 2500, "Agadir|Essaouira": 1000, "Agadir|Taghazout": 200, "Agadir|Tamraght": 200, "Agadir|Aourir": 150, "Agadir|Taroudant": 600, "Agadir|Imsouane": 450, "Agadir|Tiznit": 500, "Agadir|Ouarzazate": 1800, "Agadir|Agadir Centre": 70, "Marrakech|Casablanca": 2500, "Marrakech|Essaouira": 1000, "Taghazout|Tamraght": 70, "Taghazout|Aourir": 70, "Tamraght|Aourir": 70, "Agadir|Ait Melloul": 150, "Agadir|Inezgane": 150, "Agadir|Crocoparc": 250, "Agadir|Paradise Valley": 450, "Agadir|Legzira / Mirleft": 800, "Agadir|Tafraout": 900, "Agadir|Sidi Ifni": 950, "Agadir|Rabat": 2900, "Agadir|Fès": 3200, "Agadir|Merzouga": 3500, "Agadir|Tanger": 3800 };
+  if(MAP[key]) return MAP[key];
+  return 650;
 }
+const getCommission = (price) => Math.round(price*0.15);
+const getAvgRating = (ratings) => { if(!ratings||!ratings.length) return 5; return (ratings.reduce((s,r)=>s+r.stars,0)/ratings.length).toFixed(1); };
+const uploadDriverDoc = async (file, driverId, type) => { if(!file) return ''; const name = `${driverId}/${type}_${Date.now()}.jpg`; const { data, error } = await supabase.storage.from('driver-docs').upload(name, file); if(error) return ''; return supabase.storage.from('driver-docs').getPublicUrl(name).data.publicUrl; };
+function makePinIcon(color = "#D4AF37", emoji = "") { return L.divIcon({ className: "", iconSize: [46, 56], iconAnchor: [23, 54], popupAnchor: [0, -52], html: `<div style="width:46px;height:46px;background:${color};border-radius:50% 50% 50% 0;transform:rotate(-45deg);display:flex;align-items:center;justify-content:center;box-shadow:0 10px 25px rgba(0,0,0,0.35);border:2px solid white;"><div style="width:20px;height:20px;background:white;border-radius:50%;transform:rotate(45deg);display:flex;align-items:center;justify-content:center;font-size:14px;">${emoji}</div></div>` }); }
+const PIN_TEAL = () => makePinIcon("#D4AF37", ""); const PIN_ORANGE = () => makePinIcon("#FF6B35", ""); const PIN_CAR = () => makePinIcon("#2E7DFF", "🚗");
+function ClientIcon({ active }) { return (<span style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 1 }}><span style={{ fontSize: 26, lineHeight: 1, display: "inline-block", animation: active ? "walkMove 1s ease-in-out infinite" : "walkMove 1.8s ease-in-out infinite", filter: "drop-shadow(0 2px 4px rgba(0,0,0,0.4))" }}>🧳</span><span style={{ fontSize: 11, fontWeight: 900, color: "white", textShadow: "0 1px 4px rgba(0,0,0,0.8)" }}>Client</span></span>); }
+function DriverIcon({ active }) { return (<span style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 1 }}><span style={{ fontSize: 26, lineHeight: 1, display: "inline-block", animation: active ? "driveMove 1.2s ease-in-out infinite" : "driveMove 2s ease-in-out infinite", filter: "drop-shadow(0 2px 4px rgba(0,0,0,0.4))" }}>🚕</span><span style={{ fontSize: 11, fontWeight: 900, color: "white", textShadow: "0 1px 4px rgba(0,0,0,0.8)" }}>Chauffeur</span></span>); }
+function InstallIcon() { return (<span style={{ position: "relative", display: "inline-flex", alignItems: "center", justifyContent: "center", width: 22, height: 22 }}><span style={{ position: "absolute", inset: 0, borderRadius: 50, background: "#FF6B35", animation: "pulseRing 1.6s infinite" }} /><span style={{ position: "relative", width: 20, height: 20, borderRadius: 50, background: "white", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 11, animation: "bounceArrow 1s infinite" }}>⬇️</span></span>); }
+function Flag({ code, size = 26 }) { const w = size, h = Math.round(size * 0.7); const base = { width: w, height: h, borderRadius: 4, overflow: "hidden", position: "relative", flexShrink: 0, boxShadow: "0 1px 4px rgba(0,0,0,0.25)", border: "1px solid rgba(0,0,0,0.1)" }; if (code === "fr") return <div style={{ ...base, display: "flex" }}><div style={{ flex: 1, background: "#0055A4" }} /><div style={{ flex: 1, background: "white" }} /><div style={{ flex: 1, background: "#EF4135" }} /></div>; if (code === "ar") return <div style={{ ...base, background: "#C1272D", display: "flex", alignItems: "center", justifyContent: "center" }}><div style={{ fontSize: size * 0.55, color: "#006233", lineHeight: 1 }}>✦</div></div>; if (code === "en") return <div style={{ ...base, background: "#012169" }}><div style={{ position: "absolute", top: "50%", left: 0, right: 0, height: h * 0.2, marginTop: -h * 0.1, background: "white" }} /><div style={{ position: "absolute", left: "50%", top: 0, bottom: 0, width: w * 0.2, marginLeft: -w * 0.1, background: "white" }} /><div style={{ position: "absolute", top: "50%", left: 0, right: 0, height: h * 0.12, marginTop: -h * 0.06, background: "#C8102E" }} /><div style={{ position: "absolute", left: "50%", top: 0, bottom: 0, width: w * 0.12, marginLeft: -w * 0.06, background: "#C8102E" }} /></div>; if (code === "de") return <div style={{ ...base, display: "flex", flexDirection: "column" }}><div style={{ flex: 1, background: "#000" }} /><div style={{ flex: 1, background: "#DD0000" }} /><div style={{ flex: 1, background: "#FFCE00" }} /></div>; if (code === "es") return <div style={{ ...base, display: "flex", flexDirection: "column" }}><div style={{ flex: 1, background: "#AA151B" }} /><div style={{ flex: 2, background: "#F1BF00", display: "flex", alignItems: "center", justifyContent: "center", fontSize: size * 0.35 }}>👑</div><div style={{ flex: 1, background: "#AA151B" }} /></div>; return null; }
+const LANG_LIST = [{ code: "fr", label: "French" },{ code: "ar", label: "Arabic" },{ code: "en", label: "English" },{ code: "de", label: "Deutsch" },{ code: "es", label: "Español" },];
+const SLOGAN = { fr: "✨ Votre Voyage, Notre Priorité", ar: "✨ رحلتك هي الأولوية ديالنا", en: "✨ Your Trip, Our Priority", de: "✨ Ihre Reise, Unsere Priorität", es: "✨ Tu Viaje, Nuestra Prioridad", };
+const SETTINGS_TEXT = { fr:{settings:'Paramètres',language:'Langue',legal:'Documents légaux',myPoints:'Mes points',notifications:'Notifications',shareLocation:'Partager ma position',appVersion:"Version de l'app",back:'Retour',close:'Fermer',payCash:'Payer en espèces',chat:'Chat',rating:'Évaluer',invoice:'Facture',install:'Installer l\'app'}, ar:{settings:'الإعدادات',language:'اللغة',legal:'الوثائق القانونية',myPoints:'نقطي',notifications:'الإشعارات',shareLocation:'مشاركة موقعي',appVersion:'إصدار التطبيق',back:'رجوع',close:'إغلاق',payCash:'الدفع نقدا',chat:'محادثة',rating:'تقييم',invoice:'فاتورة',install:'تثبيت التطبيق'}, en:{settings:'Settings',language:'Language',legal:'Legal documents',myPoints:'My points',notifications:'Notifications',shareLocation:'Share my location',appVersion:'App version',back:'Back',close:'Close',payCash:'Pay cash',chat:'Chat',rating:'Rate',invoice:'Invoice',install:'Install app'}, de:{settings:'Einstellungen',language:'Sprache',legal:'Rechtliche Dokumente',myPoints:'Meine Punkte',notifications:'Benachrichtigungen',shareLocation:'Standort teilen',appVersion:'App-Version',back:'Zurück',close:'Schließen',payCash:'Bar zahlen',chat:'Chat',rating:'Bewerten',invoice:'Rechnung',install:'App installieren'}, es:{settings:'Ajustes',language:'Idioma',legal:'Documentos legales',myPoints:'Mis puntos',notifications:'Notificaciones',shareLocation:'Compartir mi ubicación',appVersion:'Versión de la app',back:'Volver',close:'Cerrar',payCash:'Pagar en efectivo',chat:'Chat',rating:'Valorar',invoice:'Factura',install:'Instalar app'} };
+const SettingsMenu = ({lang,setLang,onClose,onLegal,points,notify,setNotify,onInstall,isInstalled,isIOS,installPrompt}) => (<div style={{position:'fixed',inset:0,background:'rgba(0,0,0,0.5)',zIndex:10000}} onClick={onClose}><div style={{background:'#111',width:'85%',maxWidth:360,height:'100%',padding:18,color:'#fff',overflowY:'auto'}} onClick={e=>e.stopPropagation()}><div style={{display:'flex',justifyContent:'space-between',alignItems:'center'}}><b style={{fontSize:18}}>{SETTINGS_TEXT[lang].settings}</b><button onClick={onClose} style={{background:'#333',color:'#fff',border:'none',width:32,height:32,borderRadius:99}}>✕</button></div><div style={{background:'#222',borderRadius:16,padding:14,marginTop:16}}><div style={{fontWeight:700,marginBottom:10}}>🌍 {SETTINGS_TEXT[lang].language}</div>{LANG_LIST.map(l=><button key={l.code} onClick={()=>setLang(l.code)} style={{display:'flex',width:'100%',alignItems:'center',gap:10,padding:'10px 6px',background:'transparent',border:'none',color:'#fff',textAlign:'left'}}><Flag code={l.code}/>{l.label}{lang===l.code&&<span style={{marginLeft:'auto',color:TEAL}}>✓</span>}</button>)}<button onClick={onLegal} style={{display:'flex',width:'100%',alignItems:'center',gap:10,padding:'10px 6px',background:'transparent',border:'none',color:'#fff',marginTop:8}}>📄 {SETTINGS_TEXT[lang].legal}</button></div><div style={{background:'#222',borderRadius:16,padding:14,marginTop:12}}><div>⭐ {SETTINGS_TEXT[lang].myPoints} : <b style={{color:'#FFD700'}}>{points} pts</b></div><div style={{display:'flex',justifyContent:'space-between',marginTop:12}}>🔔 {SETTINGS_TEXT[lang].notifications}<button onClick={()=>setNotify(!notify)} style={{background:notify?TEAL:'#444',color:'#fff',border:'none',padding:'4px 14px',borderRadius:99}}>{notify?'On':'Off'}</button></div></div>{!isInstalled && <button onClick={onInstall} style={{width:'100%',marginTop:12,background:'#fff',color:'#000',border:'none',padding:14,borderRadius:14,fontWeight:900,display:'flex',alignItems:'center',justifyContent:'center',gap:8}}><InstallIcon/> {SETTINGS_TEXT[lang].install} <span style={{background:GRAD,color:'#fff',padding:'2px 8px',borderRadius:20,fontSize:10}}>FREE</span></button>}<div style={{marginTop:16,color:'#888',fontSize:13}}>{SETTINGS_TEXT[lang].appVersion} - 1.0.0</div></div></div>);
+const LegalPage = ({onBack}) => (<div style={{maxWidth:800,margin:'0 auto',padding:20,lineHeight:1.7,background:'#fff',minHeight:'100vh',color:'#0A0F1E'}}><button onClick={onBack} style={{background:'#007A6E',color:'#fff',border:'none',padding:'8px 16px',borderRadius:99}}>← Retour</button><h1>GO TRANSFER - Tamraght - Agadir</h1><p>Dernière mise à jour : Décembre 2026</p><h2>1. Mentions Légales</h2><p>Éditeur: GO TRANSFER - Auto-Entrepreneur / Gérant: [Votre Nom] / Adresse: Tamraght - Agadir / Email: [Votre Email] / Tél: [Votre Numéro] / ICE: [Votre ICE] / Hébergeur: Vercel Inc. / Activité: Autres transports terrestres de voyageurs - Tamraght - Taghazout - Agadir - Aéroport Al Massira</p><h2>2. CGV</h2><p>Commission chauffeur 15% / Annulation +60 min uniquement / 2 annulations / jour = banni 1 mois / Fidélité 10 points = 1 course gratuite Agadir Centre / Code GO20 = -20 DH 1ère course</p><h2>3. Confidentialité</h2><p>Données - nom, téléphone, destination, GPS - utilisées uniquement pour la réservation / Jamais vendues / Loi 09-08 Maroc / Conservation 1 an</p><h2>4. Retour / Remboursement</h2><p>Client: Chauffeur annule +60 min = 100% remboursé / Chauffeur: Annule +60 min = 15% remboursé sous 48h / -60 min = 15% perdu / Demande par WhatsApp / Email avec code GO-XXXXX</p></div>);
+const ChatBox = ({bookingId, sender}) => { const [msgs,setMsgs] = useState([]); const [input,setInput] = useState(''); useEffect(()=>{ if(!bookingId) return; supabase.from('messages').select('*').eq('booking_id',bookingId).order('created_at').then(({data})=>setMsgs(data||[])); const ch = supabase.channel('chat-'+bookingId).on('postgres_changes',{event:'INSERT',schema:'public',table:'messages',filter:`booking_id=eq.${bookingId}`},p=>setMsgs(m=>[...m,p.new])).subscribe(); return ()=>supabase.removeChannel(ch); },[bookingId]); const send = async()=>{ if(!input.trim()) return; await supabase.from('messages').insert({booking_id:bookingId,sender,text:input}); setInput(''); }; return <div style={{...CARD}}><b>💬 Chat</b><div style={{maxHeight:180,overflowY:'auto',marginTop:10}}>{msgs.map((m,i)=><div key={i} style={{textAlign:m.sender===sender?'right':'left',margin:'6px 0'}}><span style={{background:m.sender===sender?TEAL:'#EEE',color:m.sender===sender?'#fff':'#000',padding:'6px 12px',borderRadius:14,display:'inline-block'}}>{m.text}</span></div>)}</div><div style={{display:'flex',gap:8,marginTop:10}}><input value={input} onChange={e=>setInput(e.target.value)} placeholder="Écrivez..." style={{flex:1,padding:10,borderRadius:12,border:'1px solid #DDD'}}/><button onClick={send} style={{background:TEAL,color:'#fff',border:'none',padding:'10px 16px',borderRadius:12}}>Envoyer</button></div></div>; };
+const RatingModal = ({onClose,onSubmit}) => { const [stars,setStars] = useState(5); const [comment,setComment] = useState(''); return <div style={{position:'fixed',inset:0,background:'rgba(0,0,0,0.5)',zIndex:10000,display:'flex',alignItems:'center',justifyContent:'center',padding:20}}><div style={{background:'#fff',borderRadius:20,padding:20,width:'100%',maxWidth:360,textAlign:'center'}}><h3>⭐ Notez le chauffeur - Après la course</h3><div style={{fontSize:36}}>{[1,2,3,4,5].map(s=><span key={s} onClick={()=>setStars(s)} style={{cursor:'pointer',color:s<=stars?'#FFD700':'#DDD'}}>★</span>)}</div><textarea value={comment} onChange={e=>setComment(e.target.value)} placeholder="Commentaire..." style={{width:'100%',padding:10,borderRadius:12,border:'1px solid #DDD',marginTop:12,minHeight:60}}/><button onClick={()=>onSubmit(stars,comment)} style={{width:'100%',padding:12,background:TEAL,color:'#fff',border:'none',borderRadius:12,marginTop:12,fontWeight:800}}>Envoyer avis</button><button onClick={onClose} style={{width:'100%',padding:10,background:'transparent',border:'none',marginTop:6}}>Fermer</button></div></div>; };
+const printInvoice = (b) => { const w = window.open('','','width=600,height=600'); w.document.write(`<h1>GO TRANSFER - Facture</h1><p>Code: ${b.track_code||b.id}</p><p>Date: ${b.travel_date} ${b.travel_time||''}</p><p>De: ${b.pickup} → À: ${b.dropoff}</p><p>Prix: ${b.price} DH</p><p>Commission 15%: ${Math.round(b.price*0.15)} DH</p><p>Merci - Tamraght - Agadir</p>`); w.document.close(); w.print(); };
