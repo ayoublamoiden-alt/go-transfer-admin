@@ -87,8 +87,25 @@ export default function Admin() {
               <p><b>{d.full_name}</b> - {d.phone}</p>
               <p>Email: {d.email} | CIN: {d.cin} | Permis: {d.license} | Plaque: {d.plate} | Voiture: {d.vehicle}</p>
               <p><b>Status:</b> <span style={{ color: d.status === "approved" ? "green" : d.status === "pending" ? "#D4AF37" : "red" }}>{d.status}</span></p>
-              <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-                <button onClick={() => setSelectedDriver(d)} style={{ flex: 1, padding: 10, borderRadius: 10, background: "#0A0F1E", color: "white", border: 0 }}>📄 شوف الوثائق</button>
+
+              {/* تصاور مصغرة - كيبانو مباشرة */}
+              <div style={{ display: "flex", gap: 8, marginTop: 10 }}>
+                <div style={{ flex: 1, textAlign: "center" }}>
+                  <b style={{ fontSize: 12 }}>🪪 CIN</b>
+                  {d.cin_photo ? <a href={d.cin_photo} target="_blank"><img src={d.cin_photo} style={{ width: "100%", height: 110, objectFit: "cover", borderRadius: 12, border: "1px solid #EEE", marginTop: 4 }} /></a> : <p style={{ fontSize: 12, color: "red", background: "#FFECEC", padding: 8, borderRadius: 10 }}>⚠️ ما كايناش تصويرة CIN</p>}
+                </div>
+                <div style={{ flex: 1, textAlign: "center" }}>
+                  <b style={{ fontSize: 12 }}>🚗 Permis</b>
+                  {d.license_photo ? <a href={d.license_photo} target="_blank"><img src={d.license_photo} style={{ width: "100%", height: 110, objectFit: "cover", borderRadius: 12, border: "1px solid #EEE", marginTop: 4 }} /></a> : <p style={{ fontSize: 12, color: "red", background: "#FFECEC", padding: 8, borderRadius: 10 }}>⚠️ ما كايناش تصويرة Permis</p>}
+                </div>
+                <div style={{ flex: 1, textAlign: "center" }}>
+                  <b style={{ fontSize: 12 }}>🚕 Voiture</b>
+                  {d.car_photo ? <a href={d.car_photo} target="_blank"><img src={d.car_photo} style={{ width: "100%", height: 110, objectFit: "cover", borderRadius: 12, border: "1px solid #EEE", marginTop: 4 }} /></a> : <p style={{ fontSize: 12, color: "red", background: "#FFECEC", padding: 8, borderRadius: 10 }}>⚠️ ما كايناش تصويرة Voiture</p>}
+                </div>
+              </div>
+
+              <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 10 }}>
+                <button onClick={() => setSelectedDriver(d)} style={{ flex: 1, padding: 10, borderRadius: 10, background: "#0A0F1E", color: "white", border: 0 }}>📄 شوف الوثائق كبار</button>
                 {d.status !== "approved" && <button onClick={() => approveDriver(d.id)} style={{ flex: 1, padding: 10, borderRadius: 10, background: "green", color: "white", border: 0, fontWeight: 900 }}>✅ قبول</button>}
                 {d.status !== "rejected" && <button onClick={() => rejectDriver(d.id)} style={{ flex: 1, padding: 10, borderRadius: 10, background: "#FFECEC", color: "red", border: 0 }}>❌ رفض</button>}
                 <button onClick={() => deleteDriver(d.id)} style={{ padding: 10, borderRadius: 10, background: "#DDD", border: 0 }}>🗑️ مسح</button>
@@ -124,11 +141,11 @@ export default function Admin() {
             <p>Permis: {selectedDriver.license}</p>
             <p>Plaque: {selectedDriver.plate} | Voiture: {selectedDriver.vehicle}</p>
             <p style={{ fontWeight: 800 }}>CIN:</p>
-            {selectedDriver.cin_photo && <img src={selectedDriver.cin_photo} style={{ width: "100%", borderRadius: 12 }} />}
+            {selectedDriver.cin_photo ? <a href={selectedDriver.cin_photo} target="_blank"><img src={selectedDriver.cin_photo} style={{ width: "100%", borderRadius: 12 }} /></a> : <p style={{ color: "red", background: "#FFECEC", padding: 10, borderRadius: 10 }}>⚠️ السائق ما طلعش تصويرة CIN - خاص يعاود يسجل ولا Bucket driver-docs ماشي Public</p>}
             <p style={{ fontWeight: 800, marginTop: 12 }}>Permis:</p>
-            {selectedDriver.license_photo && <img src={selectedDriver.license_photo} style={{ width: "100%", borderRadius: 12 }} />}
+            {selectedDriver.license_photo ? <a href={selectedDriver.license_photo} target="_blank"><img src={selectedDriver.license_photo} style={{ width: "100%", borderRadius: 12 }} /></a> : <p style={{ color: "red", background: "#FFECEC", padding: 10, borderRadius: 10 }}>⚠️ ما كايناش تصويرة Permis</p>}
             <p style={{ fontWeight: 800, marginTop: 12 }}>Voiture:</p>
-            {selectedDriver.car_photo && <img src={selectedDriver.car_photo} style={{ width: "100%", borderRadius: 12 }} />}
+            {selectedDriver.car_photo ? <a href={selectedDriver.car_photo} target="_blank"><img src={selectedDriver.car_photo} style={{ width: "100%", borderRadius: 12 }} /></a> : <p style={{ color: "red", background: "#FFECEC", padding: 10, borderRadius: 10 }}>⚠️ ما كايناش تصويرة Voiture</p>}
             <button onClick={() => setSelectedDriver(null)} style={{ width: "100%", marginTop: 14, background: "#0A0F1E", color: "white", padding: 12, border: 0, borderRadius: 12 }}>إغلاق</button>
           </div>
         </div>
