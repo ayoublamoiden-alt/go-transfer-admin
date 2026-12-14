@@ -15,9 +15,9 @@ export default function App() {
   const [lang, setLang] = useState("fr");
 
   const T = {
-    fr: { title: "Admin Go Transfer 🔐", subtitle: "Gérez toutes les réservations", total: "Total", pending: "En attente", accepted: "Acceptées", revenue: "Revenu", all: "Toutes", new: "Nouvelle", accept: "✅ Accepter", decline: "❌ Refuser", done: "✅ Terminée", call: "📞 Appeler", wa: "💬 WhatsApp", noBooking: "Aucune réservation", refresh: "🔄 Actualiser" },
-    ar: { title: "أدمن Go Transfer 🔐", subtitle: "دير جميع الحجوزات", total: "المجموع", pending: "في الانتظار", accepted: "مقبولة", revenue: "المداخيل", all: "الكل", new: "جديدة", accept: "✅ قبول", decline: "❌ رفض", done: "✅ سالات", call: "📞 عيط", wa: "💬 واتساب", noBooking: "حتى حجز ما كاين", refresh: "🔄 تحديث" },
-    en: { title: "Admin Go Transfer 🔐", subtitle: "Manage all bookings", total: "Total", pending: "Pending", accepted: "Accepted", revenue: "Revenue", all: "All", new: "New", accept: "✅ Accept", decline: "❌ Decline", done: "✅ Done", call: "📞 Call", wa: "💬 WhatsApp", noBooking: "No bookings", refresh: "🔄 Refresh" }
+    fr: { title: "Admin Go Transfer 🔐", subtitle: "Gérez toutes les réservations", total: "Total", pending: "En attente", accepted: "Acceptées", revenue: "Revenu", all: "Toutes", new: "Nouvelle", accept: "✅ Accepter", decline: "❌ Refuser", done: "✅ Terminée", call: "📞 Appeler", wa: "💬 WhatsApp", noBooking: "Aucune réservation", refresh: "🔄 Actualiser", del: "🗑️ Supprimer" },
+    ar: { title: "أدمن Go Transfer 🔐", subtitle: "دير جميع الحجوزات", total: "المجموع", pending: "في الانتظار", accepted: "مقبولة", revenue: "المداخيل", all: "الكل", new: "جديدة", accept: "✅ قبول", decline: "❌ رفض", done: "✅ سالات", call: "📞 عيط", wa: "💬 واتساب", noBooking: "حتى حجز ما كاين", refresh: "🔄 تحديث", del: "🗑️ مسح" },
+    en: { title: "Admin Go Transfer 🔐", subtitle: "Manage all bookings", total: "Total", pending: "Pending", accepted: "Accepted", revenue: "Revenue", all: "All", new: "New", accept: "✅ Accept", decline: "❌ Decline", done: "✅ Done", call: "📞 Call", wa: "💬 WhatsApp", noBooking: "No bookings", refresh: "🔄 Refresh", del: "🗑️ Delete" }
   }[lang];
 
   async function load() {
@@ -32,6 +32,14 @@ export default function App() {
   async function updateStatus(id, status) {
     await supabase.from("customer_bookings").update({ status }).eq("id", id);
     setBookings(prev => prev.map(b => b.id === id ? { ...b, status } : b));
+  }
+
+  async function deleteBooking(id) {
+    if (!window.confirm("واش متأكد بغيتي تمسح هاد الطلبية؟")) return;
+    const { error } = await supabase.from("customer_bookings").delete().eq("id", id);
+    if (error) { alert("Error: " + error.message); return; }
+    setBookings(prev => prev.filter(b => b.id !== id));
+    alert("✅ تمسحات");
   }
 
   const filtered = filter === "All" ? bookings : bookings.filter(b => b.status === filter);
@@ -108,6 +116,7 @@ export default function App() {
               )}
               <a href={`https://wa.me/${String(b.phone || "").replace(/[^0-9]/g, "")}?text=${encodeURIComponent("Hello " + b.name + ", Go Transfer: " + b.pickup + " -> " + b.dropoff + " - " + b.price + " MAD")}`} target="_blank" rel="noreferrer" style={{ flex: 1, background: "#25D366", color: "white", padding: 12, borderRadius: 12, fontWeight: 900, textAlign: "center", textDecoration: "none" }}>{T.wa}</a>
               <a href={`tel:${b.phone}`} style={{ flex: 1, background: DARK, color: "white", padding: 12, borderRadius: 12, fontWeight: 900, textAlign: "center", textDecoration: "none" }}>{T.call}</a>
+              <button onClick={() => deleteBooking(b.id)} style={{ flex: 1, background: "#FEE2E2", color: "#EF4444", padding: 12, border: 0, borderRadius: 12, fontWeight: 900, cursor: "pointer" }}>{T.del}</button>
             </div>
           </div>
         ))}
