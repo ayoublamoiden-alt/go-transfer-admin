@@ -7,7 +7,7 @@ export default function Admin() {
   const [loading, setLoading] = useState(true);
   const [email, setEmail] = useState("");
   const [pass, setPass] = useState("");
-  const [isAdmin, setIsAdmin] = useState(false);
+  const [isAdmin, setIsAdmin] = useState(()=>localStorage.getItem('go_admin_logged')==='1');
   const [selectedDriver, setSelectedDriver] = useState(null);
   const [tab, setTab] = useState("drivers");
 
@@ -22,11 +22,30 @@ export default function Admin() {
   useEffect(() => { if (isAdmin) loadAll(); }, [isAdmin]);
 
   async function handleLogin() {
-    if (email === "admin@gotransfer.ma" && pass === "GO2026") {
+    if(!email.trim() || !pass.trim()) return alert("عمر Email و Password");
+    // 1. نقلبو في Supabase - admin_users
+    const { data, error } = await supabase.from("admin_users").select("*").eq("email", email.trim().toLowerCase()).eq("password", pass).single();
+    if (data) {
+      localStorage.setItem('go_admin_logged','1');
+      localStorage.setItem('go_admin_email', data.email);
       setIsAdmin(true);
-    } else {
-      alert("Email / Password Admin غالط");
+      return;
     }
+    // 2. إلا الطابلة باقي خاوية - نسمحو بالحساب القديم مرة وحدة باش ما تبقاش محبوس
+    if (email === "admin@gotransfer.ma" && pass === "GO2026") {
+      await supabase.from("admin_users").upsert({ email: "admin@gotransfer.ma", password: "GO2026" }, { onConflict: "email" });
+      localStorage.setItem('go_admin_logged','1');
+      setIsAdmin(true);
+      return;
+    }
+    alert("Email / Password Admin غالط");
+  }
+
+  function handleLogout(){
+    localStorage.removeItem('go_admin_logged');
+    localStorage.removeItem('go_admin_email');
+    setIsAdmin(false);
+    setEmail(""); setPass("");
   }
 
   async function approveDriver(id) {
@@ -63,6 +82,7 @@ export default function Admin() {
         <input value={email} onChange={e => setEmail(e.target.value)} placeholder="Email Admin" style={{ width: "100%", padding: 12, borderRadius: 12, border: "1px solid #DDD", marginTop: 10, boxSizing: "border-box" }} />
         <input type="password" value={pass} onChange={e => setPass(e.target.value)} placeholder="Password Admin" style={{ width: "100%", padding: 12, borderRadius: 12, border: "1px solid #DDD", marginTop: 10, boxSizing: "border-box" }} />
         <button onClick={handleLogin} style={{ width: "100%", marginTop: 12, background: "#0A0F1E", color: "white", padding: 14, border: 0, borderRadius: 12, fontWeight: 900 }}>دخول Admin</button>
+        <p style={{ fontSize: 12, color: "#888", textAlign: "center", marginTop: 10 }}>الحساب كاين في Supabase - admin_users</p>
       </div>
     );
   }
@@ -71,7 +91,11 @@ export default function Admin() {
 
   return (
     <div style={{ padding: 20, fontFamily: "sans-serif", direction: "ltr", maxWidth: 900, margin: "0 auto" }}>
-      <h1>👑 Admin Dashboard</h1>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+        <h1>👑 Admin Dashboard</h1>
+        <button onClick={handleLogout} style={{ background: "#EEE", border: 0, padding: "8px 14px", borderRadius: 99, fontWeight: 800 }}>🚪 خروج</button>
+      </div>
+      <p>Connecté: {localStorage.getItem('go_admin_email') || email}</p>
       <p>Total bookings: {bookings.length} | Total drivers: {drivers.length} | Pending: {drivers.filter(d => d.status === "pending").length}</p>
       <div style={{ display: "flex", gap: 8, marginTop: 10 }}>
         <button onClick={() => setTab("drivers")} style={{ flex: 1, padding: 12, borderRadius: 12, border: 0, background: tab === "drivers" ? "#0A0F1E" : "#EEE", color: tab === "drivers" ? "white" : "black", fontWeight: 800 }}>🚕 السائقين</button>
@@ -87,8 +111,6 @@ export default function Admin() {
               <p><b>{d.full_name}</b> - {d.phone}</p>
               <p>Email: {d.email} | CIN: {d.cin} | Permis: {d.license} | Plaque: {d.plate} | Voiture: {d.vehicle}</p>
               <p><b>Status:</b> <span style={{ color: d.status === "approved" ? "green" : d.status === "pending" ? "#D4AF37" : "red" }}>{d.status}</span></p>
-
-              {/* تصاور مصغرة - كيبانو مباشرة */}
               <div style={{ display: "flex", gap: 8, marginTop: 10 }}>
                 <div style={{ flex: 1, textAlign: "center" }}>
                   <b style={{ fontSize: 12 }}>🪪 CIN</b>
@@ -103,7 +125,6 @@ export default function Admin() {
                   {d.car_photo ? <a href={d.car_photo} target="_blank"><img src={d.car_photo} style={{ width: "100%", height: 110, objectFit: "cover", borderRadius: 12, border: "1px solid #EEE", marginTop: 4 }} /></a> : <p style={{ fontSize: 12, color: "red", background: "#FFECEC", padding: 8, borderRadius: 10 }}>⚠️ ما كايناش تصويرة Voiture</p>}
                 </div>
               </div>
-
               <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 10 }}>
                 <button onClick={() => setSelectedDriver(d)} style={{ flex: 1, padding: 10, borderRadius: 10, background: "#0A0F1E", color: "white", border: 0 }}>📄 شوف الوثائق كبار</button>
                 {d.status !== "approved" && <button onClick={() => approveDriver(d.id)} style={{ flex: 1, padding: 10, borderRadius: 10, background: "green", color: "white", border: 0, fontWeight: 900 }}>✅ قبول</button>}
@@ -141,7 +162,7 @@ export default function Admin() {
             <p>Permis: {selectedDriver.license}</p>
             <p>Plaque: {selectedDriver.plate} | Voiture: {selectedDriver.vehicle}</p>
             <p style={{ fontWeight: 800 }}>CIN:</p>
-            {selectedDriver.cin_photo ? <a href={selectedDriver.cin_photo} target="_blank"><img src={selectedDriver.cin_photo} style={{ width: "100%", borderRadius: 12 }} /></a> : <p style={{ color: "red", background: "#FFECEC", padding: 10, borderRadius: 10 }}>⚠️ السائق ما طلعش تصويرة CIN - خاص يعاود يسجل ولا Bucket driver-docs ماشي Public</p>}
+            {selectedDriver.cin_photo ? <a href={selectedDriver.cin_photo} target="_blank"><img src={selectedDriver.cin_photo} style={{ width: "100%", borderRadius: 12 }} /></a> : <p style={{ color: "red", background: "#FFECEC", padding: 10, borderRadius: 10 }}>⚠️ ما كايناش تصويرة CIN</p>}
             <p style={{ fontWeight: 800, marginTop: 12 }}>Permis:</p>
             {selectedDriver.license_photo ? <a href={selectedDriver.license_photo} target="_blank"><img src={selectedDriver.license_photo} style={{ width: "100%", borderRadius: 12 }} /></a> : <p style={{ color: "red", background: "#FFECEC", padding: 10, borderRadius: 10 }}>⚠️ ما كايناش تصويرة Permis</p>}
             <p style={{ fontWeight: 800, marginTop: 12 }}>Voiture:</p>
