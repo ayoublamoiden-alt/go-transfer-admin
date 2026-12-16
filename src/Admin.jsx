@@ -16,6 +16,7 @@ export default function Admin({ onBack }) {
     setLoading(true);
     const { data: d } = await supabase.from("drivers").select("*").order("created_at", { ascending: false });
     if (d) setDrivers(d);
+    alert("Drivers: " + (d ? d.length : 0));
     const { data: b } = await supabase.from("customer_bookings").select("*").order("created_at", { ascending: false }).limit(50);
     if (b) setBookings(b);
     setLoading(false);
