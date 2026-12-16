@@ -1,145 +1,174 @@
-import { useState, useEffect } from "react";
+import { useEffect, useState } from "react";
 import { supabase } from "./supabase";
 
-const CARD = { background: "#FFFFFF", borderRadius: 20, padding: 16, boxShadow: "0 8px 20px rgba(0,0,0,0.08)", border: "1px solid #A5F3FC" };
-const BTN_GREEN = { flex: 1, background: "#22C55E", color: "white", border: "none", padding: 14, borderRadius: 14, fontWeight: 800, cursor: "pointer" };
-const BTN_RED = { flex: 1, background: "#EF4444", color: "white", border: "none", padding: 14, borderRadius: 14, fontWeight: 800, cursor: "pointer" };
-const BTN_DARK = { width: "100%", background: "linear-gradient(180deg,#0B3D2E,#0F766E,#2DD4BF)", color: "white", border: "none", padding: 14, borderRadius: 14, fontWeight: 800, cursor: "pointer" };
-
-export default function Admin({ onBack }) {
-  const [drivers, setDrivers] = useState([]);
+export default function Admin() {
   const [bookings, setBookings] = useState([]);
-  const [tab, setTab] = useState("pending");
+  const [drivers, setDrivers] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [email, setEmail] = useState("");
+  const [pass, setPass] = useState("");
+  const [isAdmin, setIsAdmin] = useState(()=>localStorage.getItem('go_admin_logged')==='1');
+  const [selectedDriver, setSelectedDriver] = useState(null);
+  const [tab, setTab] = useState("drivers");
 
-  const fetchAll = async () => {
-    setLoading(true);
-    const { data: d } = await supabase.from("drivers").select("*").order("created_at", { ascending: false });
-    if (d) setDrivers(d);
-    alert("Drivers: " + (d ? d.length : 0));
-    alert("Drivers: " + (d ? d.length : 0));
-    const { data: b } = await supabase.from("customer_bookings").select("*").order("created_at", { ascending: false }).limit(50);
+  async function loadAll() {
+    const { data: b } = await supabase.from("customer_bookings").select("*").order("created_at", { ascending: false });
     if (b) setBookings(b);
+    const { data: d } = await supabase.from("driver_profiles").select("*").order("created_at", { ascending: false });
+    if (d) setDrivers(d);
     setLoading(false);
-  };
+  }
 
-  useEffect(() => {
-    fetchAll();
-    const ch = supabase.channel("admin-drivers")
-      .on("postgres_changes", { event: "*", schema: "public", table: "drivers" }, () => fetchAll())
-      .on("postgres_changes", { event: "*", schema: "public", table: "customer_bookings" }, () => fetchAll())
-      .subscribe();
-    return () => { supabase.removeChannel(ch); };
-  }, []);
+  useEffect(() => { if (isAdmin) loadAll(); }, [isAdmin]);
 
-  const approve = async (id) => {
-    const { error } = await supabase.from("drivers").update({ status: "approved" }).eq("id", id);
-    if (error) return alert(error.message);
-    setDrivers(prev => prev.map(x => x.id === id ? { ...x, status: "approved" } : x));
-    alert("Chauffeur approuve - Daba y9der ykhdem");
-  };
+  async function handleLogin() {
+    if(!email.trim() || !pass.trim()) return alert("عمر Email و Password");
+    // 1. نقلبو في Supabase - admin_users
+    const { data, error } = await supabase.from("admin_users").select("*").eq("email", email.trim().toLowerCase()).eq("password", pass).single();
+    if (data) {
+      localStorage.setItem('go_admin_logged','1');
+      localStorage.setItem('go_admin_email', data.email);
+      setIsAdmin(true);
+      return;
+    }
+    // 2. إلا الطابلة باقي خاوية - نسمحو بالحساب القديم مرة وحدة باش ما تبقاش محبوس
+    if (email === "admin@gotransfer.ma" && pass === "GO2026") {
+      await supabase.from("admin_users").upsert({ email: "admin@gotransfer.ma", password: "GO2026" }, { onConflict: "email" });
+      localStorage.setItem('go_admin_logged','1');
+      setIsAdmin(true);
+      return;
+    }
+    alert("Email / Password Admin غالط");
+  }
 
-  const reject = async (id) => {
-    if (!window.confirm("Refuser ce chauffeur ?")) return;
-    const { error } = await supabase.from("drivers").update({ status: "rejected" }).eq("id", id);
-    if (error) return alert(error.message);
-    setDrivers(prev => prev.map(x => x.id === id ? { ...x, status: "rejected" } : x));
-    alert("Chauffeur refuse");
-  };
+  function handleLogout(){
+    localStorage.removeItem('go_admin_logged');
+    localStorage.removeItem('go_admin_email');
+    setIsAdmin(false);
+    setEmail(""); setPass("");
+  }
 
-  const block = async (id) => {
-    const { error } = await supabase.from("drivers").update({ status: "blocked", is_online: false }).eq("id", id);
-    if (error) return alert(error.message);
-    setDrivers(prev => prev.map(x => x.id === id ? { ...x, status: "blocked" } : x));
-  };
+  async function approveDriver(id) {
+    await supabase.from("driver_profiles").update({ status: "approved" }).eq("id", id);
+    alert("✅ السائق ولى رسمي");
+    loadAll();
+  }
 
-  const unblock = async (id) => {
-    const { error } = await supabase.from("drivers").update({ status: "approved" }).eq("id", id);
-    if (error) return alert(error.message);
-    setDrivers(prev => prev.map(x => x.id === id ? { ...x, status: "approved" } : x));
-  };
+  async function rejectDriver(id) {
+    if (!window.confirm("ترفض هاد السائق؟")) return;
+    await supabase.from("driver_profiles").update({ status: "rejected" }).eq("id", id);
+    alert("❌ السائق ترفض");
+    loadAll();
+  }
 
-  const pending = drivers.filter(d => d.status === "pending");
-  const approved = drivers.filter(d => d.status === "approved");
-  const rejected = drivers.filter(d => d.status === "rejected");
-  const blocked = drivers.filter(d => d.status === "blocked");
-  const totalRevenue = bookings.filter(b => b.status !== "Cancelled").reduce((s, b) => s + Number(b.price || 0), 0);
-  const totalCommission = Math.round(totalRevenue * 0.15);
+  async function deleteBooking(id) {
+    if (!window.confirm("تمسح هاد الرحلة؟")) return;
+    await supabase.from("customer_bookings").delete().eq("id", id);
+    alert("✅ الرحلة تمسحات");
+    loadAll();
+  }
 
-  if (loading) return <div style={{ padding: 20, textAlign: "center" }}>Chargement Admin...</div>;
+  async function deleteDriver(id) {
+    if (!window.confirm("تمسح هاد السائق نهائيا؟")) return;
+    await supabase.from("driver_profiles").delete().eq("id", id);
+    alert("✅ السائق تمسح");
+    loadAll();
+  }
+
+  if (!isAdmin) {
+    return (
+      <div style={{ maxWidth: 400, margin: "60px auto", background: "white", padding: 20, borderRadius: 20, fontFamily: "sans-serif" }}>
+        <h2>🔐 Admin - GO TRANSFER</h2>
+        <input value={email} onChange={e => setEmail(e.target.value)} placeholder="Email Admin" style={{ width: "100%", padding: 12, borderRadius: 12, border: "1px solid #DDD", marginTop: 10, boxSizing: "border-box" }} />
+        <input type="password" value={pass} onChange={e => setPass(e.target.value)} placeholder="Password Admin" style={{ width: "100%", padding: 12, borderRadius: 12, border: "1px solid #DDD", marginTop: 10, boxSizing: "border-box" }} />
+        <button onClick={handleLogin} style={{ width: "100%", marginTop: 12, background: "#0A0F1E", color: "white", padding: 14, border: 0, borderRadius: 12, fontWeight: 900 }}>دخول Admin</button>
+        <p style={{ fontSize: 12, color: "#888", textAlign: "center", marginTop: 10 }}>الحساب كاين في Supabase - admin_users</p>
+      </div>
+    );
+  }
+
+  if (loading) return <p style={{ padding: 20 }}>Loading...</p>;
 
   return (
-    <div style={{ padding: 16, background: "#E0F2FE", minHeight: "100vh", paddingBottom: 120 }}>
-      <button onClick={onBack} style={{ background: "white", border: "1px solid #A5F3FC", padding: "10px 18px", borderRadius: 99, fontWeight: 800 }}>Retour</button>
-      <h2 style={{ color: "#0B3D2E", marginTop: 14 }}>🛡️ Admin - GO TRANSFER</h2>
-      <p style={{ color: "#666", fontSize: 14 }}>Nta li مسؤول - Nta li kat9bel wla katrefed les chauffeurs</p>
-
-      <div style={{ display: "flex", gap: 10 }}>
-        <div style={{ ...CARD, flex: 1, textAlign: "center" }}><div style={{ fontSize: 24, fontWeight: 900, color: "#0B3D2E" }}>{pending.length}</div><div style={{ fontSize: 12, color: "#666" }}>En attente</div></div>
-        <div style={{ ...CARD, flex: 1, textAlign: "center" }}><div style={{ fontSize: 24, fontWeight: 900, color: "#22C55E" }}>{approved.length}</div><div style={{ fontSize: 12, color: "#666" }}>Approuves</div></div>
-        <div style={{ ...CARD, flex: 1, textAlign: "center" }}><div style={{ fontSize: 24, fontWeight: 900, color: "#0B3D2E" }}>{bookings.length}</div><div style={{ fontSize: 12, color: "#666" }}>Courses</div></div>
-        <div style={{ ...CARD, flex: 1, textAlign: "center" }}><div style={{ fontSize: 24, fontWeight: 900, color: "#0B3D2E" }}>{totalCommission} DH</div><div style={{ fontSize: 12, color: "#666" }}>Commission 15%</div></div>
+    <div style={{ padding: 20, fontFamily: "sans-serif", direction: "ltr", maxWidth: 900, margin: "0 auto" }}>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+        <h1>👑 Admin Dashboard</h1>
+        <button onClick={handleLogout} style={{ background: "#EEE", border: 0, padding: "8px 14px", borderRadius: 99, fontWeight: 800 }}>🚪 خروج</button>
       </div>
-
-      <div style={{ display: "flex", gap: 8, marginTop: 16 }}>
-        <button onClick={() => setTab("pending")} style={{ flex: 1, background: tab === "pending" ? "#0B3D2E" : "white", color: tab === "pending" ? "white" : "#0B3D2E", border: "1px solid #A5F3FC", padding: 12, borderRadius: 99, fontWeight: 800 }}>En attente ({pending.length})</button>
-        <button onClick={() => setTab("approved")} style={{ flex: 1, background: tab === "approved" ? "#0B3D2E" : "white", color: tab === "approved" ? "white" : "#0B3D2E", border: "1px solid #A5F3FC", padding: 12, borderRadius: 99, fontWeight: 800 }}>Approuves ({approved.length})</button>
-        <button onClick={() => setTab("bookings")} style={{ flex: 1, background: tab === "bookings" ? "#0B3D2E" : "white", color: tab === "bookings" ? "white" : "#0B3D2E", border: "1px solid #A5F3FC", padding: 12, borderRadius: 99, fontWeight: 800 }}>Courses</button>
+      <p>Connecté: {localStorage.getItem('go_admin_email') || email}</p>
+      <p>Total bookings: {bookings.length} | Total drivers: {drivers.length} | Pending: {drivers.filter(d => d.status === "pending").length}</p>
+      <div style={{ display: "flex", gap: 8, marginTop: 10 }}>
+        <button onClick={() => setTab("drivers")} style={{ flex: 1, padding: 12, borderRadius: 12, border: 0, background: tab === "drivers" ? "#0A0F1E" : "#EEE", color: tab === "drivers" ? "white" : "black", fontWeight: 800 }}>🚕 السائقين</button>
+        <button onClick={() => setTab("bookings")} style={{ flex: 1, padding: 12, borderRadius: 12, border: 0, background: tab === "bookings" ? "#D4AF37" : "#EEE", fontWeight: 800 }}>🗑️ الرحلات</button>
       </div>
+      <button onClick={loadAll} style={{ width: "100%", marginTop: 10, padding: 10, borderRadius: 12, border: "1px solid #DDD", background: "white" }}>🔄 تحديث</button>
 
-      {tab === "pending" && (
-        <div style={{ marginTop: 14, display: "flex", flexDirection: "column", gap: 12 }}>
-          {pending.length === 0 && <div style={CARD}>Aucun chauffeur en attente - Kolchi m9ad</div>}
-          {pending.map(d => (
-            <div key={d.id} style={CARD}>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                <b style={{ fontSize: 18 }}>{d.name}</b>
-                <span style={{ background: "#FEF3C7", padding: "6px 12px", borderRadius: 99, fontSize: 12, fontWeight: 800 }}>En attente</span>
+      {tab === "drivers" && (
+        <div style={{ marginTop: 16 }}>
+          {drivers.length === 0 && <p>No drivers yet.</p>}
+          {drivers.map((d) => (
+            <div key={d.id} style={{ border: "1px solid #ddd", borderRadius: 12, padding: 15, marginBottom: 12 }}>
+              <p><b>{d.full_name}</b> - {d.phone}</p>
+              <p>Email: {d.email} | CIN: {d.cin} | Permis: {d.license} | Plaque: {d.plate} | Voiture: {d.vehicle}</p>
+              <p><b>Status:</b> <span style={{ color: d.status === "approved" ? "green" : d.status === "pending" ? "#D4AF37" : "red" }}>{d.status}</span></p>
+              <div style={{ display: "flex", gap: 8, marginTop: 10 }}>
+                <div style={{ flex: 1, textAlign: "center" }}>
+                  <b style={{ fontSize: 12 }}>🪪 CIN</b>
+                  {d.cin_photo ? <a href={d.cin_photo} target="_blank"><img src={d.cin_photo} style={{ width: "100%", height: 110, objectFit: "cover", borderRadius: 12, border: "1px solid #EEE", marginTop: 4 }} /></a> : <p style={{ fontSize: 12, color: "red", background: "#FFECEC", padding: 8, borderRadius: 10 }}>⚠️ ما كايناش تصويرة CIN</p>}
+                </div>
+                <div style={{ flex: 1, textAlign: "center" }}>
+                  <b style={{ fontSize: 12 }}>🚗 Permis</b>
+                  {d.license_photo ? <a href={d.license_photo} target="_blank"><img src={d.license_photo} style={{ width: "100%", height: 110, objectFit: "cover", borderRadius: 12, border: "1px solid #EEE", marginTop: 4 }} /></a> : <p style={{ fontSize: 12, color: "red", background: "#FFECEC", padding: 8, borderRadius: 10 }}>⚠️ ما كايناش تصويرة Permis</p>}
+                </div>
+                <div style={{ flex: 1, textAlign: "center" }}>
+                  <b style={{ fontSize: 12 }}>🚕 Voiture</b>
+                  {d.car_photo ? <a href={d.car_photo} target="_blank"><img src={d.car_photo} style={{ width: "100%", height: 110, objectFit: "cover", borderRadius: 12, border: "1px solid #EEE", marginTop: 4 }} /></a> : <p style={{ fontSize: 12, color: "red", background: "#FFECEC", padding: 8, borderRadius: 10 }}>⚠️ ما كايناش تصويرة Voiture</p>}
+                </div>
               </div>
-              <div style={{ fontSize: 13, color: "#666", marginTop: 6 }}>{d.phone} - {d.vehicle} - Plaque {d.plate}</div>
-              <div style={{ fontSize: 12, color: "#888" }}>{new Date(d.created_at).toLocaleString()}</div>
-              {d.photo_url && <><div style={{ fontWeight: 800, fontSize: 13, marginTop: 12 }}>Photo Profil</div><img src={d.photo_url} style={{ width: "100%", borderRadius: 12, marginTop: 6 }} /></>}
-              {d.cin_image && <><div style={{ fontWeight: 800, fontSize: 13, marginTop: 12 }}>CIN</div><img src={d.cin_image} style={{ width: "100%", borderRadius: 12, marginTop: 6 }} /></>}
-              {d.license_image && <><div style={{ fontWeight: 800, fontSize: 13, marginTop: 12 }}>Permis</div><img src={d.license_image} style={{ width: "100%", borderRadius: 12, marginTop: 6 }} /></>}
-              {d.car_image && <><div style={{ fontWeight: 800, fontSize: 13, marginTop: 12 }}>Voiture</div><img src={d.car_image} style={{ width: "100%", borderRadius: 12, marginTop: 6 }} /></>}
-              <div style={{ display: "flex", gap: 8, marginTop: 14 }}>
-                <button onClick={() => approve(d.id)} style={BTN_GREEN}>Approuver ✓</button>
-                <button onClick={() => reject(d.id)} style={BTN_RED}>Refuser ✕</button>
+              <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 10 }}>
+                <button onClick={() => setSelectedDriver(d)} style={{ flex: 1, padding: 10, borderRadius: 10, background: "#0A0F1E", color: "white", border: 0 }}>📄 شوف الوثائق كبار</button>
+                {d.status !== "approved" && <button onClick={() => approveDriver(d.id)} style={{ flex: 1, padding: 10, borderRadius: 10, background: "green", color: "white", border: 0, fontWeight: 900 }}>✅ قبول</button>}
+                {d.status !== "rejected" && <button onClick={() => rejectDriver(d.id)} style={{ flex: 1, padding: 10, borderRadius: 10, background: "#FFECEC", color: "red", border: 0 }}>❌ رفض</button>}
+                <button onClick={() => deleteDriver(d.id)} style={{ padding: 10, borderRadius: 10, background: "#DDD", border: 0 }}>🗑️ مسح</button>
               </div>
-            </div>
-          ))}
-          {rejected.length > 0 && <h3 style={{ color: "#0B3D2E" }}>Refuses</h3>}
-          {rejected.map(d => (
-            <div key={d.id} style={{ ...CARD, opacity: 0.7 }}><b>{d.name}</b><div style={{ fontSize: 13, color: "#666" }}>{d.phone} - {d.vehicle} - Refuse</div></div>
-          ))}
-          {blocked.length > 0 && <h3 style={{ color: "#0B3D2E" }}>Bloques</h3>}
-          {blocked.map(d => (
-            <div key={d.id} style={{ ...CARD, opacity: 0.7 }}><b>{d.name}</b><div style={{ fontSize: 13, color: "#666" }}>{d.phone} - Bloque</div><button onClick={() => unblock(d.id)} style={{ ...BTN_DARK, marginTop: 10 }}>Debloquer</button></div>
-          ))}
-        </div>
-      )}
-
-      {tab === "approved" && (
-        <div style={{ marginTop: 14, display: "flex", flexDirection: "column", gap: 12 }}>
-          {approved.length === 0 && <div style={CARD}>Aucun chauffeur approuve</div>}
-          {approved.map(d => (
-            <div key={d.id} style={{ ...CARD, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-              <div><b>{d.name}</b><div style={{ fontSize: 13, color: "#666" }}>{d.phone} - {d.vehicle} - {d.plate} - {d.is_online ? "🟢 Online" : "🔴 Offline"}</div></div>
-              <button onClick={() => block(d.id)} style={{ background: "#EF4444", color: "white", border: "none", padding: "10px 14px", borderRadius: 99, fontWeight: 800 }}>Bloquer</button>
             </div>
           ))}
         </div>
       )}
 
       {tab === "bookings" && (
-        <div style={{ marginTop: 14, display: "flex", flexDirection: "column", gap: 12 }}>
-          {bookings.map(b => (
-            <div key={b.id} style={CARD}>
-              <div style={{ display: "flex", justifyContent: "space-between" }}><b>{b.pickup} → {b.dropoff}</b><b>{b.price} DH</b></div>
-              <div style={{ fontSize: 13, color: "#666", marginTop: 6 }}>{b.name} - {b.phone} - {b.travel_date} {b.travel_time} - {b.status} - Code {b.track_code}</div>
-              <div style={{ fontSize: 12, color: "#888" }}>Chauffeur: {b.driver_name || "Pas encore"} - Commission: {Math.round(Number(b.price || 0) * 0.15)} DH</div>
+        <div style={{ marginTop: 16 }}>
+          {bookings.length === 0 && <p>No bookings yet.</p>}
+          {bookings.map((b) => (
+            <div key={b.id} style={{ border: "1px solid #ddd", borderRadius: 10, padding: 15, marginBottom: 12 }}>
+              <p><b>Name:</b> {b.name}</p>
+              <p><b>Phone:</b> {b.phone}</p>
+              <p><b>De:</b> {b.pickup} → <b>À:</b> {b.dropoff}</p>
+              <p><b>Date:</b> {b.travel_date} {b.travel_time}</p>
+              <p><b>Voiture:</b> {b.vehicle} | <b>Passagers:</b> {b.passengers} | <b>Prix:</b> {b.price} DH</p>
+              <p><b>Code:</b> {b.track_code} | <b>Status:</b> {b.status}</p>
+              <p style={{ fontSize: 12, color: "#666" }}>{b.created_at}</p>
+              <button onClick={() => deleteBooking(b.id)} style={{ background: "#FFECEC", color: "red", border: 0, padding: "10px 16px", borderRadius: 10, fontWeight: 800 }}>🗑️ مسح الرحلة</button>
             </div>
           ))}
+        </div>
+      )}
+
+      {selectedDriver && (
+        <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.7)", zIndex: 10000, display: "flex", alignItems: "center", justifyContent: "center", padding: 20 }}>
+          <div style={{ background: "white", borderRadius: 20, padding: 20, width: "100%", maxWidth: 500, maxHeight: "90vh", overflowY: "auto" }}>
+            <h3>📄 وثائق - {selectedDriver.full_name}</h3>
+            <p>CIN: {selectedDriver.cin}</p>
+            <p>Permis: {selectedDriver.license}</p>
+            <p>Plaque: {selectedDriver.plate} | Voiture: {selectedDriver.vehicle}</p>
+            <p style={{ fontWeight: 800 }}>CIN:</p>
+            {selectedDriver.cin_photo ? <a href={selectedDriver.cin_photo} target="_blank"><img src={selectedDriver.cin_photo} style={{ width: "100%", borderRadius: 12 }} /></a> : <p style={{ color: "red", background: "#FFECEC", padding: 10, borderRadius: 10 }}>⚠️ ما كايناش تصويرة CIN</p>}
+            <p style={{ fontWeight: 800, marginTop: 12 }}>Permis:</p>
+            {selectedDriver.license_photo ? <a href={selectedDriver.license_photo} target="_blank"><img src={selectedDriver.license_photo} style={{ width: "100%", borderRadius: 12 }} /></a> : <p style={{ color: "red", background: "#FFECEC", padding: 10, borderRadius: 10 }}>⚠️ ما كايناش تصويرة Permis</p>}
+            <p style={{ fontWeight: 800, marginTop: 12 }}>Voiture:</p>
+            {selectedDriver.car_photo ? <a href={selectedDriver.car_photo} target="_blank"><img src={selectedDriver.car_photo} style={{ width: "100%", borderRadius: 12 }} /></a> : <p style={{ color: "red", background: "#FFECEC", padding: 10, borderRadius: 10 }}>⚠️ ما كايناش تصويرة Voiture</p>}
+            <button onClick={() => setSelectedDriver(null)} style={{ width: "100%", marginTop: 14, background: "#0A0F1E", color: "white", padding: 12, border: 0, borderRadius: 12 }}>إغلاق</button>
+          </div>
         </div>
       )}
     </div>
