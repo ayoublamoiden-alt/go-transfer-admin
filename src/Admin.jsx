@@ -14,7 +14,7 @@ export default function Admin() {
   async function loadAll() {
     const { data: b } = await supabase.from("customer_bookings").select("*").order("created_at", { ascending: false });
     if (b) setBookings(b);
-    const { data: d } = await supabase.from("drivers").select("*").order("created_at", { ascending: false });
+    const { data: d } = await supabase.from("drivers").select("*");
     if (d) setDrivers(d);
     setLoading(false);
   }
