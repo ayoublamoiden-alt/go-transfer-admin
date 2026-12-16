@@ -14,7 +14,7 @@ export default function Admin() {
   async function loadAll() {
     const { data: b } = await supabase.from("customer_bookings").select("*").order("created_at", { ascending: false });
     if (b) setBookings(b);
-    const { data: d } = await supabase.from("driver_profiles").select("*").order("created_at", { ascending: false });
+    const { data: d } = await supabase.from("drivers").select("*").order("created_at", { ascending: false });
     if (d) setDrivers(d);
     setLoading(false);
   }
@@ -49,14 +49,14 @@ export default function Admin() {
   }
 
   async function approveDriver(id) {
-    await supabase.from("driver_profiles").update({ status: "approved" }).eq("id", id);
+    await supabase.from("drivers").update({ status: "approved" }).eq("id", id);
     alert("✅ السائق ولى رسمي");
     loadAll();
   }
 
   async function rejectDriver(id) {
     if (!window.confirm("ترفض هاد السائق؟")) return;
-    await supabase.from("driver_profiles").update({ status: "rejected" }).eq("id", id);
+    await supabase.from("drivers").update({ status: "rejected" }).eq("id", id);
     alert("❌ السائق ترفض");
     loadAll();
   }
@@ -70,7 +70,7 @@ export default function Admin() {
 
   async function deleteDriver(id) {
     if (!window.confirm("تمسح هاد السائق نهائيا؟")) return;
-    await supabase.from("driver_profiles").delete().eq("id", id);
+    await supabase.from("drivers").delete().eq("id", id);
     alert("✅ السائق تمسح");
     loadAll();
   }
@@ -108,7 +108,7 @@ export default function Admin() {
           {drivers.length === 0 && <p>No drivers yet.</p>}
           {drivers.map((d) => (
             <div key={d.id} style={{ border: "1px solid #ddd", borderRadius: 12, padding: 15, marginBottom: 12 }}>
-              <p><b>{d.full_name}</b> - {d.phone}</p>
+              <b>{d.full_name || d.name}</b> - {d.phone}</p>
               <p>Email: {d.email} | CIN: {d.cin} | Permis: {d.license} | Plaque: {d.plate} | Voiture: {d.vehicle}</p>
               <p><b>Status:</b> <span style={{ color: d.status === "approved" ? "green" : d.status === "pending" ? "#D4AF37" : "red" }}>{d.status}</span></p>
               <div style={{ display: "flex", gap: 8, marginTop: 10 }}>
